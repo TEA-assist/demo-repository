@@ -1,7 +1,7 @@
 # Haya Commerce, Orders, and Fulfillment — Implementation Plan
 
-**Status:** M1, shared M2 referrals, the mock-payment slice, M3 Assisted Lead / Order, and the non-PSP M4 mock/operator order lifecycle are implemented. Mock payment is enabled for the current investor-demo production; live PSP, supplier API, settlement, and warehouse rollout decisions remain open.
-**Updated:** 2026-11-23
+**Status:** M1, shared M2 referrals, the mock-payment slice, M3 Assisted Lead / Order, and the non-PSP M4 mock/operator order lifecycle are implemented. The demo carrier and watermarked label provide simulated shipping without a real carrier call. Mock payment is enabled for the current investor-demo production; live PSP, supplier API, settlement, and warehouse rollout decisions remain open.
+**Updated:** 2026-11-25
 **Repositories:** `product-graph-api`, `product-graph-web-ui`
 **Plan owner:** Haya product team
 
@@ -860,3 +860,13 @@ multi-store/currency behavior, authorization, idempotency, and race conditions.
 - Buyer shipping revenue and actual label cost are recorded separately (`buyer_shipping_charge_minor` vs. `label_cost_minor`/`label_cost_currency`). `ShipmentResponse` exposes provider shipment/label IDs, label status, cost/currency, purchase/void timestamps, tracking, and status; storage keys are never returned.
 - Tests: 3 Easyship adapter contract tests plus commerce rate/label, admin connection, and store-profile integration tests. API suite: 1170 passed; web suite: 438 passed; lint, formatting, type checks, production build, and migration upgrade/downgrade on the test database pass.
 - Still pending: verified Kuwait-domestic Easyship account and sandbox credentials, live rate/label verification, carrier webhook tracking sync, additional providers, and warehouse/M5 label flows.
+
+### 14.17 Explicit demo carrier and repeatable commerce demo (2026-11-25)
+
+- Added `DEMO_CARRIER_ENABLED` (default `true`) as a separate setting from mock payments. Set it to `false` to disable the demo carrier. `GET /mock-payments/status` reports both flags, and `GET /demo/commerce` exposes the demo store manifest only when enabled and seeded.
+- Added idempotent `scripts/seed_demo_commerce.py` with fixed IDs for the Haya Demo Store, seller, two products, shipping profile, and `demo_carrier_delivery` method. The manifest supplies stable cart data for the buyer checkout walkthrough.
+- The `demo_carrier` provider calculates deterministic standard/express quotes locally, uses 15-minute quote expiry and stable rate IDs, and never sends requests to Easyship or another carrier.
+- Demo label purchase generates a private 4×6 PDF prominently watermarked `DEMO — NOT VALID FOR SHIPPING`; fictional tracking uses `DEMO-{order8}-{shipment6}`. Label download remains authenticated, and cancellation is local-only. Demo shipments retain a null real-provider reference and expose `is_demo` to API clients.
+- Seller/admin UI offers simulated shipment progression (`created → in_transit → delivered`, with `failed`/`returned` outcomes). Buyer order details show translated status and an explicit no-real-carrier notice. The shipping-method editor now selects `easyship` or `demo_carrier`; en/ar/fa copy was added.
+- The seed includes an active 30-day Kuwait return policy. The Playwright path covers buyer return request, seller approval/receipt/completion, and the simulated refund.
+- Added API coverage for quote, label download/idempotency/cancel, status progression, disabled mode, and the manifest/seed; all 64 `tests/test_store_commerce.py` tests pass. Web lint, typecheck, formatting, and all 438 Vitest tests pass. The Playwright walkthrough is in `product-graph-web-ui/e2e/demo-commerce.spec.ts`; execution still requires a running API with the demo seed, OTP bypass, and private label storage configured.
