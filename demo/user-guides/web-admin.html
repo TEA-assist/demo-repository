@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>User Guide — Admin — TEA</title><link rel="stylesheet" href="../assets/style.css"></head><body>
 <p class="nav"><a href="../../index.html">Portal</a> · User Guides — Admin · <a href="../docs/00-full-documentation.html">Full doc</a></p>
-<h1>Admin Guide — <code>asktea.ai</code></h1>
+<h1>Admin Guide — <code>dash.talktohaya.com</code></h1>
 <p>Role <code>admin</code>. Log in with the production admin account (dev admin restored to production). All pages live under <code>/[locale]/admin/...</code> — every URL starts with <code>/en</code> or <code>/ar</code> (locale prefix <code>always</code>, default <code>ar</code> with RTL). Switch between Admin and Seller views with the sidebar <em>Switch to Seller</em> button (persists <code>tea_preferred_view</code> — refresh the dashboard between roles to avoid stale caches).</p>
 
 <h2>1. Login</h2>
 <ol>
-<li>Open <code>https://asktea.ai/ar/login</code> (or <code>/en/login</code>).</li>
+<li>Open <code>https://dash.talktohaya.com/ar/login</code> (or <code>/en/login</code>).</li>
 <li>Choose <strong>Phone → OTP</strong> (enter phone with country code, receive 6-digit code valid 10 min; dev bypass <code>1234</code> only when <code>TWILIO_BYPASS=true</code>) or <strong>Google Sign-In</strong> (code exchange via redirect_uri, one-time state).</li>
 <li>On success you land on <code>/[locale]/admin</code>. If login fails you stay on admin — sellers only ever see 4 nav items, admins see 11.</li>
 </ol>

@@ -1,8 +1,8 @@
 # TEA — AI Product Finder — Demo & User Guides
 
-Demo portal for the TEA (AI Product Finder) platform. Live stack runs on `asktea.ai`; this repo hosts the full documentation, the stakeholder presentation, the demo script, and role-based user guides (web + mobile).
+Demo portal for the TEA (AI Product Finder) platform. Live stack runs on `talktohaya.com`; this repo hosts the full documentation, the stakeholder presentation, the demo script, and role-based user guides (web + mobile).
 
-**Live URLs:** App `https://app.asktea.ai` · Dashboard `https://asktea.ai` · API `https://app.asktea.ai/api/v1/health`
+**Live URLs:** Web `https://talktohaya.com` · Dashboard `https://dash.talktohaya.com` · API `https://app.talktohaya.com/api/v1/health`
 
 ## Contents
 
@@ -30,7 +30,7 @@ All pages are plain HTML under `demo/` — open directly or via the portal [`ind
 
 ## How to demo
 
-1. Smoke check: `curl -s https://app.asktea.ai/api/v1/health | jq` (expect `status ok` + `git_sha`).
+1. Smoke check: `curl -s https://app.talktohaya.com/api/v1/health | jq` (expect `status ok` + `git_sha`).
 2. Present the deck in order 00 → 04, starting at [00-executive-summary.html](demo/presentation/00-executive-summary.html).
 3. Drive the live click-paths (admin → seller → shopper web → shopper mobile) from [demo/prototype/demo-script.html](demo/prototype/demo-script.html).
 4. Hand over role guides + [Full Documentation](demo/docs/00-full-documentation.html). For product, operations, and finance discussions, use the [Commerce System Guide](demo/docs/03-commerce-system.html) and [Commerce Visual Workflows](demo/docs/04-commerce-workflows.html).

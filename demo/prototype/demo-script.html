@@ -1,16 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prototype — Demo Script — TEA</title><link rel="stylesheet" href="../assets/style.css"></head><body>
 <p class="nav"><a href="../../index.html">Portal</a> · Prototype</p>
 <h1>Prototype — Live Demo Script</h1>
-<p>Run each journey in order on production (<code>asktea.ai</code> / <code>app.asktea.ai</code>). Admin creds = the dev admin restored to prod. Refresh the dashboard between roles to avoid stale role caches (switch-view persists in <code>tea_preferred_view</code>).</p>
+<p>Run each journey in order on production (<code>dash.talktohaya.com</code> / <code>talktohaya.com</code>). Admin creds = the dev admin restored to prod. Refresh the dashboard between roles to avoid stale role caches (switch-view persists in <code>tea_preferred_view</code>).</p>
 
 <h2>0 — Smoke check</h2>
-<pre>curl -s https://app.asktea.ai/api/v1/health | jq
+<pre>curl -s https://app.talktohaya.com/api/v1/health | jq
 # expect status ok, git_sha e956b09… (fix(search) commit), uptime_seconds small after deploy
-curl -s "https://storage.asktea.ai/minio/health/live"  # 200</pre>
+curl -s "https://storage.talktohaya.com/minio/health/live"  # 200</pre>
 
 <h2>1 — Admin (5 min)</h2>
 <ol>
-<li>Login as admin on <code>asktea.ai</code> → Dashboard shows 7 tiles (Catalog Data, AI Chat, Cron Jobs, Conversations, LLM, Prompts, System + <strong>Scrapers</strong>).</li>
+<li>Login as admin on <code>dash.talktohaya.com</code> → Dashboard shows 7 tiles (Catalog Data, AI Chat, Cron Jobs, Conversations, LLM, Prompts, System + <strong>Scrapers</strong>).</li>
 <li>Catalog Data → browse product types → categories → attribute groups — point out multi-piece flag.</li>
 <li>AI Chat (<code>/admin/product-search</code>) → send "black evening dress" → show streaming <code>text_chunk</code> + <code>product_cards</code>, debug dialog.</li>
 <li>Search Evaluation → metric cards (MRR@10 / Recall@10, overall + EN/AR). To load data: <code>jq '.queries' ~/Projects/TEA-assist/product-graph-api/scripts/seed_data/search_eval_golden.json | pbcopy</code> → paste bare array into Import → 166 rows.</li>
@@ -28,7 +28,7 @@ curl -s "https://storage.asktea.ai/minio/health/live"  # 200</pre>
 
 <h2>3 — Shopper, web (2 min)</h2>
 <ol>
-<li>Open <code>app.asktea.ai</code> logged-out → home hero + AnonymousChatBox: type "gold ring" → full-screen Sheet → chat → similar-product chips.</li>
+<li>Open <code>talktohaya.com</code> logged-out → home hero + AnonymousChatBox: type "gold ring" → full-screen Sheet → chat → similar-product chips.</li>
 <li>Login via phone OTP (or Google — now baked into prod images after <code>ac5a262</code> CI fix) → favorites appear.</li>
 </ol>
 

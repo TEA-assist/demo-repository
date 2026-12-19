@@ -5,16 +5,16 @@
 <h2>Single-node Swarm, 11 Caddy routes</h2>
 <p><code>product-graph-infra</code> owns the Swarm definition: 5 stacks sharing overlay <code>tea-infra-net</code>.</p>
 <table><tr><th>Domain</th><th>Target</th><th>Auth</th></tr>
-<tr><td><code>app.asktea.ai</code></td><td>api:8000</td><td>App/API keys + JWT</td></tr>
-<tr><td><code>asktea.ai</code></td><td>web-ui:3000</td><td>JWT (httpOnly cookie) + X-Requested-With</td></tr>
-<tr><td><code>grafana.asktea.ai</code></td><td>grafana:3000</td><td>GRAFANA_ADMIN_PASSWORD</td></tr>
-<tr><td><code>loki.asktea.ai</code></td><td>loki:3100</td><td>⚠️ none (internet-reachable)</td></tr>
-<tr><td><code>pg.asktea.ai</code></td><td>pgadmin:80</td><td>PGADMIN_EMAIL/PASSWORD</td></tr>
-<tr><td><code>redis.asktea.ai</code></td><td>redisinsight:5540</td><td>RI_REDIS_PASSWORD</td></tr>
-<tr><td><code>qdrant.asktea.ai</code></td><td>qdrant:6333</td><td>QDRANT_API_KEY only (port 6333 also on host)</td></tr>
-<tr><td><code>portainer.asktea.ai</code></td><td>portainer:9000</td><td>Admin login</td></tr>
-<tr><td><code>storage.asktea.ai</code></td><td>minio:9000 (S3 API)</td><td>MinIO keys</td></tr>
-<tr><td><code>storage-admin.asktea.ai</code></td><td>minio:9001 (console)</td><td>MinIO console login</td></tr>
+<tr><td><code>app.talktohaya.com</code></td><td>api:8000</td><td>App/API keys + JWT</td></tr>
+<tr><td><code>talktohaya.com</code> / <code>dash.talktohaya.com</code></td><td>web-ui:3000</td><td>JWT (httpOnly cookie) + X-Requested-With</td></tr>
+<tr><td><code>grafana.talktohaya.com</code></td><td>grafana:3000</td><td>GRAFANA_ADMIN_PASSWORD</td></tr>
+<tr><td><code>loki.talktohaya.com</code></td><td>loki:3100</td><td>⚠️ none (internet-reachable)</td></tr>
+<tr><td><code>pg.talktohaya.com</code></td><td>pgadmin:80</td><td>PGADMIN_EMAIL/PASSWORD</td></tr>
+<tr><td><code>redis.talktohaya.com</code></td><td>redisinsight:5540</td><td>RI_REDIS_PASSWORD</td></tr>
+<tr><td><code>qdrant.talktohaya.com</code></td><td>qdrant:6333</td><td>QDRANT_API_KEY only (port 6333 also on host)</td></tr>
+<tr><td><code>portainer.talktohaya.com</code></td><td>portainer:9000</td><td>Admin login</td></tr>
+<tr><td><code>storage.talktohaya.com</code></td><td>minio:9000 (S3 API)</td><td>MinIO keys</td></tr>
+<tr><td><code>storage-admin.talktohaya.com</code></td><td>minio:9001 (console)</td><td>MinIO console login</td></tr>
 </table>
 <div class="note"><strong>Hardening note</strong> (from <code>product-graph-infra/docs/security.md</code>): published ports bypass UFW via Docker iptables — <code>qdrant:6333</code> and <code>loki:3100</code> are internet-reachable today. Remediation options: remove host publishing / loopback bind / DOCKER-USER chain / Cloudflare Access.</div>
 

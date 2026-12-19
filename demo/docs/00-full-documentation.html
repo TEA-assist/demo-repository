@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Full Documentation — TEA AI Product Finder</title><link rel="stylesheet" href="../assets/style.css"></head><body>
 <p class="nav"><a href="../../index.html">Portal</a> · Full Documentation</p>
 <h1>TEA — AI Product Finder — Full Documentation</h1>
-<p>Single entry point for the whole platform. Live stack runs on <code>asktea.ai</code>: App <code>https://app.asktea.ai</code> · Dashboard <code>https://asktea.ai</code> · Health <code>https://app.asktea.ai/api/v1/health</code>. This page is the business-friendly master doc — it links to the deep technical manual and the three role-separated user guides.</p>
+<p>Single entry point for the whole platform. Live stack runs on <code>talktohaya.com</code>: Web <code>https://talktohaya.com</code> · Dashboard <code>https://dash.talktohaya.com</code> · Health <code>https://app.talktohaya.com/api/v1/health</code>. This page is the business-friendly master doc — it links to the deep technical manual and the three role-separated user guides.</p>
 
 <h2>What TEA is</h2>
 <p>TEA is an AI product finder for fashion retail. Shoppers describe what they want in natural language — English or Arabic, with typos, synonyms and paraphrases — and TEA returns ranked product cards with images, prices and store identity. Sellers manage stores and catalogs and get bilingual AI descriptions in one click. Admins curate the catalog, AI models, prompts and search quality.</p>
@@ -37,8 +37,8 @@
 
 <h2>System at a glance</h2>
 <table><tr><th>Layer</th><th>Technology</th><th>Live endpoint</th></tr>
-<tr><td>Web app + Dashboard</td><td>Next.js 16 App Router, React 19, shadcn/ui, RTK Query, next-intl (ar/en/fa, RTL)</td><td><code>asktea.ai</code> → web-ui:3000</td></tr>
-<tr><td>API</td><td>FastAPI, SQLAlchemy async, Postgres 16, Redis, RabbitMQ, MinIO</td><td><code>app.asktea.ai</code> → api:8000</td></tr>
+<tr><td>Web app + Dashboard</td><td>Next.js 16 App Router, React 19, shadcn/ui, RTK Query, next-intl (ar/en/fa, RTL)</td><td><code>talktohaya.com</code> / <code>dash.talktohaya.com</code> → web-ui:3000</td></tr>
+<tr><td>API</td><td>FastAPI, SQLAlchemy async, Postgres 16, Redis, RabbitMQ, MinIO</td><td><code>app.talktohaya.com</code> → api:8000</td></tr>
 <tr><td>AI Engine</td><td>FastAPI, Qdrant v1.19, Qwen3-Embedding-4B, DeepSeek V4 Flash</td><td>Internal <code>ai-engine:8003</code> (no public route)</td></tr>
 <tr><td>Mobile</td><td>React Native 0.86, Zustand, TanStack Query, MapLibre</td><td><code>TEA-dev.apk</code> per flavor (debug-signed today)</td></tr>
 <tr><td>Infra</td><td>Single-node Docker Swarm, Caddy 2.11 (DNS-01), Grafana/Loki/Promtail, Portainer</td><td>Host <code>46.224.211.249</code>, 11 Caddy routes</td></tr>
@@ -49,7 +49,7 @@
 
 <h2>Role summary (one paragraph each)</h2>
 <h3>Admin</h3>
-<p>Logs in on <code>asktea.ai</code> with the admin account. Sees 8 dashboard tiles (Catalog Data, AI Chat, Cron Jobs, Conversations, LLM, Prompts, System, Scrapers). Browses the catalog taxonomy read-only, tests RAG chat with streaming product cards and a debug dialog, reviews AI-description and embedding cron reports (including destructive re-index with confirm), reads user conversations and feedback, generates/imports/judges search-eval queries and reads MRR@10/Recall@10 cards, manages LLM models and encrypted API keys, edits 6 prompt templates, toggles the description cron, tests embeddings, and pastes scraper headers. Full steps: <a href="../user-guides/web-admin.html">Admin Guide →</a></p>
+<p>Logs in on <code>dash.talktohaya.com</code> with the admin account. Sees 8 dashboard tiles (Catalog Data, AI Chat, Cron Jobs, Conversations, LLM, Prompts, System, Scrapers). Browses the catalog taxonomy read-only, tests RAG chat with streaming product cards and a debug dialog, reviews AI-description and embedding cron reports (including destructive re-index with confirm), reads user conversations and feedback, generates/imports/judges search-eval queries and reads MRR@10/Recall@10 cards, manages LLM models and encrypted API keys, edits 6 prompt templates, toggles the description cron, tests embeddings, and pastes scraper headers. Full steps: <a href="../user-guides/web-admin.html">Admin Guide →</a></p>
 <h3>Store Owner</h3>
 <p>Logs in (or admin uses Switch to Seller) and sees 4 nav items: Dashboard, Stores, Products, Profile. Creates/edits stores (name, phone, logo with crop, location, working hours), manages team members by phone/email with owner/manager roles, adds products through a 6-step wizard ending in AI description generation, and searches the product list with typo-tolerant fuzzy ranking. Full steps: <a href="../user-guides/web-store-owner.html">Store Owner Guide →</a></p>
 <h3>Shopper (web + mobile)</h3>

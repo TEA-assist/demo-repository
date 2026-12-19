@@ -12,8 +12,8 @@
 
 <h2>Live stack (production)</h2>
 <table><tr><th>Layer</th><th>Technology</th><th>Live URL / image</th></tr>
-<tr><td>Web app</td><td>Next.js 16 App Router, React 19, shadcn/ui, RTK Query</td><td><code>asktea.ai</code> → web-ui:3000 via Caddy</td></tr>
-<tr><td>API</td><td>FastAPI, SQLAlchemy, asyncpg, Redis, RabbitMQ</td><td><code>app.asktea.ai</code> → api:8000 · <code>/api/v1/health</code> exposes git_sha</td></tr>
+<tr><td>Web app</td><td>Next.js 16 App Router, React 19, shadcn/ui, RTK Query</td><td><code>talktohaya.com</code> / <code>dash.talktohaya.com</code> → web-ui:3000 via Caddy</td></tr>
+<tr><td>API</td><td>FastAPI, SQLAlchemy, asyncpg, Redis, RabbitMQ</td><td><code>app.talktohaya.com</code> → api:8000 · <code>/api/v1/health</code> exposes git_sha</td></tr>
 <tr><td>AI Engine</td><td>FastAPI, Qdrant, in-process &amp; TEI embeddings</td><td>Internal <code>ai-engine:8003</code> on overlay — no public route</td></tr>
 <tr><td>Mobile</td><td>React Native 0.86, Zustand, TanStack Query, MapLibre</td><td>APKs: <code>TEA-dev.apk</code> / <code>TEA.apk</code> (currently debug-signed)</td></tr>
 <tr><td>Infra</td><td>Single-node Docker Swarm, Caddy 2.11 (DNS-01), Postgres 16, Qdrant v1.19, Redis, RabbitMQ</td><td>Host <code>46.224.211.249</code></td></tr>

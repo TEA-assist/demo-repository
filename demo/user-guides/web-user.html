@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>User Guide — Shopper (Web) — TEA</title><link rel="stylesheet" href="../assets/style.css"></head><body>
 <p class="nav"><a href="../../index.html">Portal</a> · User Guides — Shopper (Web) · <a href="../docs/00-full-documentation.html">Full doc</a></p>
-<h1>Shopper Guide (Web) — <code>app.asktea.ai</code></h1>
+<h1>Shopper Guide (Web) — <code>talktohaya.com</code></h1>
 <p>No account needed to start. The public home is outside the auth guard: hero + anonymous AI chat + random-products slider + about page. Login (phone OTP or Google) unlocks favorites and profile.</p>
 
 <h2>1. Anonymous browsing (no login)</h2>
 <ol>
-<li>Open <code>https://app.asktea.ai/ar</code> (or <code>/en</code>).</li>
+<li>Open <code>https://talktohaya.com/ar</code> (or <code>/en</code>).</li>
 <li>See the <strong>hero</strong>, then the <strong>chat box</strong> (<code>AnonymousChatBox</code>): collapsed composer → tap to expand → full-screen Sheet (back button closes via <code>useCloseOnBack</code>).</li>
 <li>Type naturally — <code>black evening dress</code>, <code>gold ring</code>, <code>حذاء رياضي</code>. The assistant streams text + <strong>product cards</strong>. Session is ephemeral (10-min WS-only token, no account).</li>
 <li>Browse the <strong>Random Products slider</strong> (<code>RandomProductsSection</code>: Swiper 1→3→5 columns by breakpoint, autoplay pauses when tab hidden). Click any card → <code>ProductViewDialog</code> fetches full detail.</li>

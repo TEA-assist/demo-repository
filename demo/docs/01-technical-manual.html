@@ -1,21 +1,21 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Technical Manual — TEA AI Product Finder</title><link rel="stylesheet" href="../assets/style.css"></head><body>
 <p class="nav"><a href="../../index.html">Portal</a> · Full Documentation · <a href="00-full-documentation.html">← Master doc</a> · <a href="04-commerce-workflows.html">Commerce Visual Workflows</a></p>
 <h1>Technical Manual — TEA AI Product Finder</h1>
-<p>Complete technical reference for the live <code>asktea.ai</code> stack. Sources: <code>product-graph-api/docs/</code>, <code>product-graph-web-ui/docs/</code>, <code>product-graph-ai-engine/docs/</code>, <code>product-graph-infra</code> README, <code>product-graph-mobile-app/docs/</code>.</p>
+<p>Complete technical reference for the live <code>talktohaya.com</code> stack. Sources: <code>product-graph-api/docs/</code>, <code>product-graph-web-ui/docs/</code>, <code>product-graph-ai-engine/docs/</code>, <code>product-graph-infra</code> README, <code>product-graph-mobile-app/docs/</code>.</p>
 
 <h2>1. Architecture overview</h2>
 <p>Single-node Docker Swarm, 5 stacks sharing attachable overlay <code>tea-infra-net</code>: <code>tea-infra</code> (Postgres 16, Redis 7, RabbitMQ 4, MinIO, Qdrant v1.19, pgAdmin, RedisInsight), <code>tea-monitor</code> (Grafana, Loki, Promtail), <code>tea-portainer</code> (Portainer CE), <code>tea-caddy</code> (Caddy 2.11 Cloudflare DNS-01), <code>tea-app</code> (ai-engine + api + web-ui from GHCR <code>:main</code>).</p>
 <table><tr><th>Domain</th><th>Target</th><th>Auth</th></tr>
-<tr><td><code>app.asktea.ai</code></td><td>api:8000</td><td>JWT / API keys</td></tr>
-<tr><td><code>asktea.ai</code></td><td>web-ui:3000</td><td>JWT httpOnly cookie + X-Requested-With</td></tr>
-<tr><td><code>grafana.asktea.ai</code></td><td>grafana:3000</td><td>Grafana login</td></tr>
-<tr><td><code>loki.asktea.ai</code></td><td>loki:3100</td><td>⚠️ none (internet-reachable)</td></tr>
-<tr><td><code>pg.asktea.ai</code></td><td>pgadmin:80</td><td>pgAdmin login</td></tr>
-<tr><td><code>redis.asktea.ai</code></td><td>redisinsight:5540</td><td>Redis password</td></tr>
-<tr><td><code>qdrant.asktea.ai</code></td><td>qdrant:6333</td><td>QDRANT_API_KEY (host port 6333 also published)</td></tr>
-<tr><td><code>portainer.asktea.ai</code></td><td>portainer:9000</td><td>Admin login</td></tr>
-<tr><td><code>storage.asktea.ai</code></td><td>minio:9000 (S3)</td><td>MinIO keys</td></tr>
-<tr><td><code>storage-admin.asktea.ai</code></td><td>minio:9001 (console)</td><td>MinIO console login</td></tr>
+<tr><td><code>app.talktohaya.com</code></td><td>api:8000</td><td>JWT / API keys</td></tr>
+<tr><td><code>talktohaya.com</code> / <code>dash.talktohaya.com</code></td><td>web-ui:3000</td><td>JWT httpOnly cookie + X-Requested-With</td></tr>
+<tr><td><code>grafana.talktohaya.com</code></td><td>grafana:3000</td><td>Grafana login</td></tr>
+<tr><td><code>loki.talktohaya.com</code></td><td>loki:3100</td><td>⚠️ none (internet-reachable)</td></tr>
+<tr><td><code>pg.talktohaya.com</code></td><td>pgadmin:80</td><td>pgAdmin login</td></tr>
+<tr><td><code>redis.talktohaya.com</code></td><td>redisinsight:5540</td><td>Redis password</td></tr>
+<tr><td><code>qdrant.talktohaya.com</code></td><td>qdrant:6333</td><td>QDRANT_API_KEY (host port 6333 also published)</td></tr>
+<tr><td><code>portainer.talktohaya.com</code></td><td>portainer:9000</td><td>Admin login</td></tr>
+<tr><td><code>storage.talktohaya.com</code></td><td>minio:9000 (S3)</td><td>MinIO keys</td></tr>
+<tr><td><code>storage-admin.talktohaya.com</code></td><td>minio:9001 (console)</td><td>MinIO console login</td></tr>
 </table>
 <div class="note"><strong>Hardening note</strong> (from <code>product-graph-infra/docs/security.md</code>): Docker-published ports bypass UFW via iptables — <code>qdrant:6333</code> and <code>loki:3100</code> are internet-reachable today. Options: remove host publishing / loopback bind / DOCKER-USER chain / Cloudflare Access. Inter-service trust: ai-engine runs with empty <code>ENGINE_API_KEY</code> so its X-API-Key guard is disabled — API ↔ engine trust is network isolation on the overlay only.</div>
 

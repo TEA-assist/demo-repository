@@ -12,6 +12,6 @@ Documentation and demo portal for the TEA-assist platform. This repo does not ru
 
 ## Live URLs
 
-App `https://app.asktea.ai` · Dashboard `https://asktea.ai` · API health `https://app.asktea.ai/api/v1/health`.
+Web `https://talktohaya.com` · Dashboard `https://dash.talktohaya.com` · API health `https://app.talktohaya.com/api/v1/health`.
 
 See [README.md](../README.md) for the full index.
