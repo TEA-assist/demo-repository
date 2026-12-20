@@ -12,9 +12,11 @@ globalThis.SVGElement = dom.window.SVGElement;
 const { default: mermaid } = await import("mermaid");
 
 const diagramDirectory = resolve("demo/docs/diagrams");
-const workflowPage = resolve("demo/docs/04-commerce-workflows.html");
-const expectedFiles = Array.from({ length: 10 }, (_, index) =>
-  `${String(index + 1).padStart(2, "0")}-${[
+const workflowPages = [
+  {
+    page: resolve("demo/docs/04-commerce-workflows.html"),
+    files: Array.from({ length: 10 }, (_, index) =>
+      `${String(index + 1).padStart(2, "0")}-${[
     "commerce-overview",
     "store-integration",
     "inventory-synchronization",
@@ -25,38 +27,51 @@ const expectedFiles = Array.from({ length: 10 }, (_, index) =>
     "returns-refunds",
     "financial-settlement",
     "exception-handling"
-  ][index]}.mmd`
-);
+      ][index]}.mmd`
+    )
+  },
+  {
+    page: resolve("demo/docs/05-product-data-enrichment.html"),
+    files: [
+      "11-product-enrichment-flow.mmd",
+      "12-enrichment-acceptance-policy.mmd",
+      "13-enrichment-reset-and-reprocess.mmd"
+    ]
+  }
+];
+const expectedFiles = workflowPages.flatMap((workflow) => workflow.files);
 
 mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
 
-const workflowMarkup = await readFile(workflowPage, "utf8");
-const workflowDom = new JSDOM(workflowMarkup);
-const workflowDocument = workflowDom.window.document;
-const cards = [...workflowDocument.querySelectorAll("[data-diagram]")];
+for (const workflow of workflowPages) {
+  const workflowMarkup = await readFile(workflow.page, "utf8");
+  const workflowDom = new JSDOM(workflowMarkup);
+  const workflowDocument = workflowDom.window.document;
+  const cards = [...workflowDocument.querySelectorAll("[data-diagram]")];
 
-if (cards.length !== expectedFiles.length) {
-  throw new Error(`Expected ${expectedFiles.length} diagram cards, found ${cards.length}.`);
-}
-
-for (const [index, card] of cards.entries()) {
-  const expectedPath = `diagrams/${expectedFiles[index]}`;
-  const sourceLink = card.querySelector("[data-source-link]");
-  if (card.dataset.diagram !== expectedPath || sourceLink?.getAttribute("href") !== expectedPath) {
-    throw new Error(`Card ${index + 1} must use ${expectedPath} as its diagram and source link.`);
+  if (cards.length !== workflow.files.length) {
+    throw new Error(`${workflow.page} expected ${workflow.files.length} diagram cards, found ${cards.length}.`);
   }
-}
 
-const localReferences = [...workflowDocument.querySelectorAll("a[href], link[href], script[src]")]
-  .map((element) => element.getAttribute(element.tagName === "SCRIPT" ? "src" : "href"))
-  .filter((reference) => reference && !reference.startsWith("#") && !reference.startsWith("data:") && !/^[a-z]+:/i.test(reference));
+  for (const [index, card] of cards.entries()) {
+    const expectedPath = `diagrams/${workflow.files[index]}`;
+    const sourceLink = card.querySelector("[data-source-link]");
+    if (card.dataset.diagram !== expectedPath || sourceLink?.getAttribute("href") !== expectedPath) {
+      throw new Error(`Card ${index + 1} in ${workflow.page} must use ${expectedPath} as its diagram and source link.`);
+    }
+  }
 
-for (const reference of localReferences) {
-  const path = resolve(dirname(workflowPage), reference.split("#", 1)[0]);
-  try {
-    await access(path);
-  } catch {
-    throw new Error(`Workflow page has a missing local reference: ${reference}`);
+  const localReferences = [...workflowDocument.querySelectorAll("a[href], link[href], script[src]")]
+    .map((element) => element.getAttribute(element.tagName === "SCRIPT" ? "src" : "href"))
+    .filter((reference) => reference && !reference.startsWith("#") && !reference.startsWith("data:") && !/^[a-z]+:/i.test(reference));
+
+  for (const reference of localReferences) {
+    const path = resolve(dirname(workflow.page), reference.split("#", 1)[0]);
+    try {
+      await access(path);
+    } catch {
+      throw new Error(`Workflow page has a missing local reference: ${reference}`);
+    }
   }
 }
 
@@ -65,7 +80,7 @@ const unexpected = availableFiles.filter((file) => !expectedFiles.includes(file)
 const missing = expectedFiles.filter((file) => !availableFiles.includes(file));
 
 if (missing.length || unexpected.length) {
-  console.error("Diagram file set does not match the required ten sources.");
+  console.error(`Diagram file set does not match the required ${expectedFiles.length} sources.`);
   if (missing.length) console.error(`Missing: ${missing.join(", ")}`);
   if (unexpected.length) console.error(`Unexpected: ${unexpected.join(", ")}`);
   process.exit(1);

@@ -33,6 +33,7 @@
 <tr><td>7</td><td><a href="02-product-roadmap.html">Haya AI Product Roadmap</a></td><td>Product / management</td><td>Draft roadmap: 11 feature categories, development areas, business models, planning criteria</td></tr>
 <tr><td>8</td><td><a href="03-commerce-system.html">Haya Commerce System Guide</a></td><td>Product / operations / finance</td><td>Store choices, sales models, checkout, delivery, returns, settlement, fields, and live-operation boundaries</td></tr>
 <tr><td>9</td><td><a href="04-commerce-workflows.html">Haya Commerce Visual Workflows</a></td><td>Product / operations / finance / engineering</td><td>10 editable Mermaid diagrams for commerce workflows, status boundaries, and exceptions</td></tr>
+<tr><td>10</td><td><a href="05-product-data-enrichment.html">Product Data Enrichment</a></td><td>Catalog operations / engineering</td><td>Autonomous Full enrichment, confidence/evidence gates, taxonomy creation, text-only fallback, and editable flowcharts</td></tr>
 </table>
 
 <h2>System at a glance</h2>
@@ -60,6 +61,7 @@
 <li><strong>Seller list search</strong> is typo-tolerant: exact-phrase matches rank first, then per-token trigram similarity across English and Arabic names. Under 3 characters it falls back to plain substring.</li>
 <li><strong>Shopper chat search</strong> is hybrid RAG: the query is embedded (dense vector) and tokenized (BM25 sparse vector), fused with RRF in Qdrant, filtered by color/material/category/brand/gender/size, then answered by the conversational LLM with streaming frames (<code>assistant_start → text_chunk → product_cards → assistant_end</code>).</li>
 <li><strong>Descriptions</strong> are LLM-generated bilingual JSON (en/ar) from 6 controllable prompt templates, with version history and restore.</li>
+<li><strong>Product data enrichment</strong> automatically applies accepted taxonomy, attributes, descriptions, and image alt text. Low-confidence, invalid, conflicting, or ambiguous results are reason-coded and reprocessable instead of waiting for product-by-product admin review. See <a href="05-product-data-enrichment.html">Product Data Enrichment →</a>.</li>
 <li><strong>Quality</strong> is measured on a 166-query golden set with MRR@10 and Recall@10 (overall + EN/AR), judged in the admin panel with <code>limit:20</code> searches.</li>
 <li>Deep dive: <a href="01-technical-manual.html">Technical Manual § AI pipeline</a> and <a href="../presentation/03-ai-pipeline.html">Presentation 03</a>.</li>
 </ul>
@@ -73,5 +75,5 @@
 </ul>
 
 <div class="note">Start the live demo with the <a href="../prototype/demo-script.html">Demo Script</a> (smoke check first), or present with the <a href="../presentation/00-executive-summary.html">slide deck</a>.</div>
-<p class="nav"><a href="../../index.html">Portal</a> · <a href="01-technical-manual.html">Technical Manual →</a> · <a href="04-commerce-workflows.html">Commerce Visual Workflows</a></p>
+<p class="nav"><a href="../../index.html">Portal</a> · <a href="01-technical-manual.html">Technical Manual →</a> · <a href="04-commerce-workflows.html">Commerce Visual Workflows</a> · <a href="05-product-data-enrichment.html">Product Data Enrichment</a></p>
 </body></html>

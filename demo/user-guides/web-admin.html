@@ -22,6 +22,16 @@
 </ol>
 <p>Read-only browser. The live sellable catalog is the sellers' products.</p>
 
+<h2>3a. Product Enrichment &amp; Taxonomy (<code>/admin/enrichment</code>, <code>/admin/taxonomy</code>)</h2>
+<p>Full enrichment runs target-image analysis when images exist, canonical taxonomy, schema-driven attributes, English/Arabic descriptions, and image alt text. In autonomous mode, accepted values are applied with provenance and change logs; store/manual values are preserved. Low-confidence, invalid, conflicting, or ambiguous results are auto-skipped with a reason rather than waiting for product-by-product approval.</p>
+<ol>
+<li>Select <strong>Full enrichment</strong>, choose <strong>All stores</strong>, set a limit up to 10,000, and confirm bulk processing. The UI sends chunks of up to 1,000 under a shared batch ID.</li>
+<li>Active-only and usable-image-only are the initial defaults. Disable either option to include drafts or use the text-only path. Without images, image analysis and alt text are skipped; explicit product text can still support taxonomy, attributes, and descriptions.</li>
+<li>On batch start, old pending reviews are superseded/reset and Full fingerprints are marked stale so affected products can be reprocessed. The configured observed/inferred thresholds and taxonomy threshold (strictly above 0.65 for a valid unique match) still apply.</li>
+<li>Use the live monitor for stage progress and aggregate auto-applied, auto-skipped, retry, and failure counts. After fixing a systemic prompt, schema, mapping, or source-data gap, reprocess affected products in bulk.</li>
+</ol>
+<p>See <a href="../docs/05-product-data-enrichment.html">Product Data Enrichment</a> for editable flowcharts and reset/reprocess details.</p>
+
 <h2>4. AI Chat (<code>/admin/product-search</code>)</h2>
 <ol>
 <li>Sidebar lists conversations (<code>GET /chats</code>). Click <strong>New chat</strong> (creates a conversation with <code>create_new</code>).</li>
@@ -66,6 +76,7 @@
 <tr><td>Rotate an LLM key</td><td>Settings → LLM → add new key → toggle off old → delete</td></tr>
 <tr><td>Change AI wording</td><td>Settings → Prompts → edit template → Save</td></tr>
 <tr><td>Pause auto-descriptions</td><td>Settings → System → cron toggle off</td></tr>
+<tr><td>Run autonomous catalog enrichment</td><td>Product Enrichment → Full enrichment → All stores → choose the 10k batch scope → Queue</td></tr>
 <tr><td>Fix a scraper login</td><td>Settings → Scrapers → paste fresh header → Save</td></tr>
 <tr><td>View as seller</td><td>Sidebar → Switch to Seller (check <code>tea_preferred_view</code>)</td></tr>
 </table>

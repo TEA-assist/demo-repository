@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="How Haya enriches product taxonomy, attributes, descriptions, and image alt text automatically, including batch reset, acceptance, and reprocessing behavior.">
+  <title>Product Data Enrichment — TEA / Haya</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/css/commerce-workflows.css">
+</head>
+<body class="workflow-page">
+  <main class="workflow-shell">
+    <nav class="workflow-nav" aria-label="Documentation navigation">
+      <a href="../../index.html">Portal</a>
+      <a href="00-full-documentation.html">Master documentation</a>
+      <a href="01-technical-manual.html">Technical manual</a>
+      <a href="../user-guides/web-admin.html">Admin guide</a>
+      <span>Product data enrichment</span>
+    </nav>
+
+    <header class="workflow-hero">
+      <div>
+        <p class="workflow-kicker">Catalog quality · Autonomous AI workflow</p>
+        <h1>Product Data Enrichment</h1>
+        <p class="workflow-summary">Full enrichment improves canonical taxonomy, attributes, bilingual descriptions, and image alt text. Accepted AI results are applied automatically; conflicts and unsupported outputs are recorded as auto-skips instead of waiting for product-by-product approval.</p>
+      </div>
+      <dl class="workflow-facts">
+        <div><dt>Observed attributes / image alt</dt><dd>≥ 0.55 confidence</dd></div>
+        <div><dt>Inferred attributes / descriptions</dt><dd>≥ 0.65 confidence</dd></div>
+        <div><dt>Existing taxonomy match</dt><dd>&gt; 0.65, valid and unambiguous</dd></div>
+        <div><dt>Batch enqueue</dt><dd>Up to 10,000 products in chunks of ≤ 1,000</dd></div>
+      </dl>
+    </header>
+
+    <section class="workflow-section" aria-labelledby="operating-model-title">
+      <div class="workflow-disclosure">
+        <h2 id="operating-model-title">Autonomous operating model</h2>
+        <p>AI candidates are validated against the canonical schema, evidence, confidence policy, and existing authoritative data. Values that pass are applied with provenance and change logs. If a candidate fails validation, is below threshold, conflicts with a store/manual value, or taxonomy remains ambiguous, the system preserves the existing data and records an auto-skip reason. That is a reprocessable exception, not an admin-review task.</p>
+        <p><strong>Image alt text refresh:</strong> Full enrichment refreshes both <code>alt_text_en</code> and <code>alt_text_ar</code> when the AI produces accepted target-photo alt text (<code>refresh_existing_image_alt_text=true</code> by default). Existing alt text is supplied to the model only as untrusted context and may be Arabic, Turkish, or another language; the model must verify it against the image and return only English and Arabic results. Previous values remain in candidate evidence, change logs, and rollback.</p>
+        <p><strong>Taxonomy:</strong> valid unique existing matches above 0.65 are applied. A valid AI proposal for a new product type/category above 0.65 can create those entities and starter attributes automatically. Ambiguous or low-confidence results remain unaligned and are auto-skipped.</p>
+        <p><strong>Products without images:</strong> Full enrichment continues using explicit product text and metadata. Image analysis and image alt text are skipped when there is no usable image; taxonomy, eligible attributes, and descriptions can still run from available text.</p>
+      </div>
+    </section>
+
+    <section class="workflow-section" aria-labelledby="flow-index-title">
+      <h2 id="flow-index-title">Enrichment flowcharts</h2>
+      <p>Each diagram has an editable Mermaid source link. Role colors: admin/launcher is orange, API/worker is blue, AI analysis is purple, and decisions are yellow.</p>
+      <ol class="workflow-toc">
+        <li><a href="#product-enrichment-flow">01. End-to-end Full workflow</a></li>
+        <li><a href="#enrichment-acceptance-policy">02. Acceptance and auto-skip rules</a></li>
+        <li><a href="#enrichment-reset-and-reprocess">03. Reset, batch, and reprocess</a></li>
+      </ol>
+    </section>
+
+    <section class="workflow-section" aria-labelledby="diagrams-title">
+      <h2 id="diagrams-title">Workflow diagrams</h2>
+
+      <article class="workflow-card" id="product-enrichment-flow" data-diagram="diagrams/11-product-enrichment-flow.mmd">
+        <div class="workflow-card__header">
+          <div>
+            <p class="workflow-card__eyebrow">01. Product lifecycle</p>
+            <h3>End-to-end Full enrichment</h3>
+            <p class="workflow-card__description">A single persistent job handles image analysis when available, taxonomy, schema-driven attributes, descriptions, and audit persistence.</p>
+          </div>
+          <span class="status-badge status-implemented">Implemented</span>
+        </div>
+        <div class="workflow-card__body">
+          <div class="diagram-panel">
+            <div class="diagram-toolbar" aria-label="Full enrichment flow controls">
+              <button type="button" data-action="zoom-in">Zoom in</button><button type="button" data-action="zoom-out">Zoom out</button><button type="button" data-action="reset">Reset view</button><button type="button" data-action="fullscreen">Fullscreen</button><button type="button" data-action="copy-source">Copy source</button><button type="button" data-action="download-source">Download .mmd</button><button type="button" data-action="download-svg">Download SVG</button>
+            </div>
+            <div class="diagram-viewport" data-render-target tabindex="0"><p class="diagram-loading">Loading diagram source...</p></div>
+            <details class="diagram-source"><summary>View Mermaid source</summary><pre data-source-preview></pre></details>
+            <p class="source-actions"><a data-source-link href="diagrams/11-product-enrichment-flow.mmd">Open editable source</a></p>
+          </div>
+          <aside class="workflow-notes">
+            <h4>Read it as</h4>
+            <p>Taxonomy determines the canonical schema. If taxonomy cannot be safely resolved, the job still completes its supported text-only work; unsupported attributes are skipped rather than blocking the whole product.</p>
+          </aside>
+        </div>
+        <p class="workflow-pager"><a href="#enrichment-reset-and-reprocess">Previous: reset and reprocess</a><a href="#enrichment-acceptance-policy">Next: acceptance policy</a></p>
+      </article>
+
+      <article class="workflow-card" id="enrichment-acceptance-policy" data-diagram="diagrams/12-enrichment-acceptance-policy.mmd">
+        <div class="workflow-card__header">
+          <div>
+            <p class="workflow-card__eyebrow">02. Data acceptance</p>
+            <h3>Acceptance and auto-skip rules</h3>
+            <p class="workflow-card__description">Auto-apply fills missing fields that pass evidence, validation, and confidence checks. Existing store/manual attributes and descriptions are preserved; Full enrichment refreshes both English and Arabic image alt text from accepted AI output.</p>
+          </div>
+          <span class="status-badge status-implemented">Autonomous mode</span>
+        </div>
+        <div class="workflow-card__body">
+          <div class="diagram-panel">
+            <div class="diagram-toolbar" aria-label="Acceptance policy controls">
+              <button type="button" data-action="zoom-in">Zoom in</button><button type="button" data-action="zoom-out">Zoom out</button><button type="button" data-action="reset">Reset view</button><button type="button" data-action="fullscreen">Fullscreen</button><button type="button" data-action="copy-source">Copy source</button><button type="button" data-action="download-source">Download .mmd</button><button type="button" data-action="download-svg">Download SVG</button>
+            </div>
+            <div class="diagram-viewport" data-render-target tabindex="0"><p class="diagram-loading">Loading diagram source...</p></div>
+            <details class="diagram-source"><summary>View Mermaid source</summary><pre data-source-preview></pre></details>
+            <p class="source-actions"><a data-source-link href="diagrams/12-enrichment-acceptance-policy.mmd">Open editable source</a></p>
+          </div>
+          <aside class="workflow-notes">
+            <h4>What auto-skip means</h4>
+            <p>The candidate and reason remain in the audit history, but the item is not left in a manual-review queue. When product data, a prompt, or a schema changes, its fingerprint can be reset and it can be reprocessed.</p>
+          </aside>
+        </div>
+        <p class="workflow-pager"><a href="#product-enrichment-flow">Previous: Full workflow</a><a href="#enrichment-reset-and-reprocess">Next: reset and reprocess</a></p>
+      </article>
+
+      <article class="workflow-card" id="enrichment-reset-and-reprocess" data-diagram="diagrams/13-enrichment-reset-and-reprocess.mmd">
+        <div class="workflow-card__header">
+          <div>
+            <p class="workflow-card__eyebrow">03. Coverage improvement loop</p>
+            <h3>Reset, batch, and reprocess</h3>
+            <p class="workflow-card__description">Old manual-review artifacts are closed and fingerprints are made stale before the autonomous batch, so unchanged idempotency keys can be safely reused.</p>
+          </div>
+          <span class="status-badge status-implemented">Bulk operation</span>
+        </div>
+        <div class="workflow-card__body">
+          <div class="diagram-panel">
+            <div class="diagram-toolbar" aria-label="Reset and reprocess controls">
+              <button type="button" data-action="zoom-in">Zoom in</button><button type="button" data-action="zoom-out">Zoom out</button><button type="button" data-action="reset">Reset view</button><button type="button" data-action="fullscreen">Fullscreen</button><button type="button" data-action="copy-source">Copy source</button><button type="button" data-action="download-source">Download .mmd</button><button type="button" data-action="download-svg">Download SVG</button>
+            </div>
+            <div class="diagram-viewport" data-render-target tabindex="0"><p class="diagram-loading">Loading diagram source...</p></div>
+            <details class="diagram-source"><summary>View Mermaid source</summary><pre data-source-preview></pre></details>
+            <p class="source-actions"><a data-source-link href="diagrams/13-enrichment-reset-and-reprocess.mmd">Open editable source</a></p>
+          </div>
+          <aside class="workflow-notes">
+            <h4>Batch controls</h4>
+            <ul>
+              <li>Choose <strong>Full enrichment</strong> and all stores.</li>
+              <li>Active-only and usable-image-only are the initial defaults; both can be changed.</li>
+              <li>A request for up to 10,000 products is sent in chunks of at most 1,000 with a shared batch ID.</li>
+              <li>The monthly cost cap, worker concurrency, and retries still apply.</li>
+            </ul>
+          </aside>
+        </div>
+        <p class="workflow-pager"><a href="#enrichment-acceptance-policy">Previous: acceptance policy</a><a href="#product-enrichment-flow">Back to Full workflow</a></p>
+      </article>
+    </section>
+
+    <section class="workflow-section" aria-labelledby="admin-steps-title">
+      <h2 id="admin-steps-title">Admin operating steps</h2>
+      <ol>
+        <li>Open <code>dash.talktohaya.com</code> → <strong>Admin → Product Enrichment</strong>.</li>
+        <li>Select <strong>Full enrichment</strong> and <strong>All stores</strong>. The batch start automatically enables autonomous apply and resets previous review items for the selected scope.</li>
+        <li>Keep <strong>Active products only</strong> and <strong>Require a usable image</strong> checked for the initial image-backed cohort. Uncheck either option when intentionally processing drafts or text-only products.</li>
+        <li>Check <strong>Reprocess completed Full products</strong> when you need to refresh existing products (for example, to overwrite both English and Arabic image alt text). Leave it unchecked to process only products without a completed Full fingerprint.</li>
+        <li>Enter the product limit (maximum 10,000), confirm bulk processing, and queue. The UI sends bounded requests under one shared batch ID; the worker processes with configured concurrency.</li>
+        <li>Watch the live monitor and aggregate auto-applied, auto-skipped, retry, and failure counts. Use skip reasons to improve prompts, taxonomy mappings, schemas, or source ingestion; then reprocess the affected products.</li>
+        <li>Open an enriched product's details to download its localized <strong>Product Enrichment Completion Report</strong> PDF. It presents saved product values, readable candidate outcomes and before/after changes, image alt text, and a concise run summary without evidence or raw JSON.</li>
+      </ol>
+      <div class="workflow-disclosure">
+        <h2>Reset behavior</h2>
+        <p><code>POST /api/v1/admin/enrichment/autonomous/reset-pending-review</code> has a dry-run preview. Applying it enables <code>auto_apply_missing</code>, supersedes old candidate reviews, resets unresolved product mappings to pending, auto-skips old source/gap review rows, marks affected Full fingerprints stale, and requeues taxonomy-paused Full jobs. It does not start the 10k batch by itself.</p>
+        <p>The API keeps the configured monthly cost cap. If the cap is reached, normal jobs fail with a cost-limit reason; raising that cap is a separate operational decision.</p>
+      </div>
+    </section>
+
+    <section class="workflow-section" aria-labelledby="references-title">
+      <h2 id="references-title">Technical references</h2>
+      <ul>
+        <li><a href="01-technical-manual.html#product-data-enrichment">Technical Manual — Product Data Enrichment</a></li>
+        <li><a href="../../README.md">Demo repository README</a> and <a href="../user-guides/web-admin.html">Admin user guide</a></li>
+        <li>API source guide: <code>product-graph-api/docs/product-enrichment.md</code></li>
+        <li>Primary API services: <code>enrichment_service.py</code>, <code>full_enrichment_service.py</code>, <code>taxonomy_service.py</code>, and <code>provenance_service.py</code>.</li>
+      </ul>
+    </section>
+
+    <footer class="workflow-footer">Product Data Enrichment | Diagram sources are editable Mermaid files in <code>demo/docs/diagrams/</code>. Serve the repository over HTTP; opening through <code>file://</code> blocks loading the source diagrams.</footer>
+  </main>
+  <script type="module" src="../assets/js/commerce-workflows.js"></script>
+</body>
+</html>

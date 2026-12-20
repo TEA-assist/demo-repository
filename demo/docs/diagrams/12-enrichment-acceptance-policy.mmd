@@ -1,0 +1,41 @@
+flowchart TD
+    Candidate[AI produces a field candidate] --> Field{Candidate field}
+
+    Field -->|Attribute| AttrEvidence{Canonical schema, AI provenance, and evidence valid?}
+    AttrEvidence -->|No| SkipAttr[Auto-skip with reason]
+    AttrEvidence -->|Yes| AttrConfidence{Confidence meets observed 0.55 or inferred 0.65?}
+    AttrConfidence -->|No| SkipAttr
+    AttrConfidence -->|Yes| AttrExists{Store/manual value already exists?}
+    AttrExists -->|Yes| PreserveAttr[Preserve existing; auto-skip or supersede]
+    AttrExists -->|No| ApplyAttr[Apply AI value; retain confidence and evidence]
+
+    Field -->|Description| DescExists{Description field is empty?}
+    DescExists -->|No| PreserveDesc[Preserve existing description; auto-skip or supersede]
+    DescExists -->|Yes| DescConfidence{Inferred confidence meets 0.65 and evidence exists?}
+    DescConfidence -->|No| SkipDesc[Auto-skip with reason]
+    DescConfidence -->|Yes| ApplyDesc[Fill missing English or Arabic description]
+
+    Field -->|Image alt text| ImageExists{Usable target image?}
+    ImageExists -->|No| SkipImage[Skip image-only field]
+    ImageExists -->|Yes| ImageConfidence{Target confidence meets observed 0.55 and evidence valid?}
+    ImageConfidence -->|No| SkipImage
+    ImageConfidence -->|Yes| ApplyImage[Refresh both EN and AR alt text; keep old value in audit history]
+
+    Field -->|Taxonomy| TaxonomyValid{Canonical type and category form a unique valid match?}
+    TaxonomyValid -->|No| TaxonomyClassify[Ask AI to resolve or propose new taxonomy]
+    TaxonomyValid -->|Yes| TaxonomyConfidence{Confidence strictly above 0.65?}
+    TaxonomyClassify -->|Unique existing match above 0.65| ApplyTax[Apply taxonomy and store approved source mapping]
+    TaxonomyClassify -->|Valid new proposal above 0.65| CreateTax[Create taxonomy and starter attributes]
+    TaxonomyClassify -->|Ambiguous, invalid, or low confidence| SkipTax[Auto-skip; retain reason and retry eligibility]
+    TaxonomyConfidence -->|Yes| ApplyTax
+    TaxonomyConfidence -->|No| SkipTax
+    CreateTax --> ApplyTax
+
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#3b0764,stroke-width:2px;
+    classDef decision fill:#fef3c7,stroke:#a16207,color:#713f12,stroke-width:2px;
+    classDef apply fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px;
+    classDef skip fill:#f1f5f9,stroke:#475569,color:#1e293b,stroke-width:2px;
+    class Candidate,TaxonomyClassify ai;
+    class Field,AttrEvidence,AttrConfidence,AttrExists,DescExists,DescConfidence,ImageExists,ImageConfidence,TaxonomyValid,TaxonomyConfidence decision;
+    class ApplyAttr,ApplyDesc,ApplyImage,ApplyTax,CreateTax apply;
+    class SkipAttr,PreserveAttr,PreserveDesc,SkipDesc,SkipImage,SkipTax skip;

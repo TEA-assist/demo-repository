@@ -19,6 +19,10 @@ ORDER BY (exact-phrase bonus 1.0
 <li>Search evaluation: golden set <code>scripts/seed_data/search_eval_golden.json</code> (`{"description", "queries": [...]}` — paste the inner <code>queries</code> array into the admin page), metrics MRR@10 / Recall@10 cached 300s, judge dialog auto-runs with <code>limit:20</code>.</li>
 </ul>
 
-<div class="note">Full specs: <code>product-graph-api/docs/embedding-pipeline.md</code>, <code>product-graph-ai-engine/docs/chat-flow.md</code>, <code>demo/user-guides/web-admin.html</code> → Search Evaluation.</div>
+<h2>Product data enrichment</h2>
+<p>Catalog enrichment is a separate, persistent worker pipeline: it analyzes usable product images when present, resolves taxonomy, extracts schema-validated attributes, and generates English/Arabic descriptions and image alt text. Accepted outputs are applied with provenance and change logs; store/manual values are preserved. Results below configured confidence/evidence gates or with unresolved taxonomy are recorded as auto-skipped with reasons so system-wide fixes can be reprocessed in bulk.</p>
+<p>Explore the <a href="../docs/05-product-data-enrichment.html">Product Data Enrichment guide</a> for the full process, acceptance rules, and editable Mermaid flowcharts.</p>
+
+<div class="note">Full specs: <code>product-graph-api/docs/product-enrichment.md</code>, <code>product-graph-api/docs/embedding-pipeline.md</code>, <code>product-graph-ai-engine/docs/chat-flow.md</code>, <code>demo/user-guides/web-admin.html</code> → Search Evaluation.</div>
 <p class="nav"><a href="02-architecture.html">← Architecture</a> · <a href="04-roles-and-roadmap.html">04 — Roles &amp; Roadmap →</a></p>
 </body></html>

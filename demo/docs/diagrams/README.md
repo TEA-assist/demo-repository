@@ -1,6 +1,6 @@
-# Haya Commerce Workflow Sources
+# Haya Workflow Diagram Sources
 
-These `.mmd` files are the editable source of truth for the diagrams in [Commerce Workflows](../04-commerce-workflows.html). The HTML page fetches and renders the sources with Mermaid; it does not embed a second copy of the diagram syntax.
+These `.mmd` files are the editable source of truth for the diagrams in [Commerce Workflows](../04-commerce-workflows.html) and [Product Data Enrichment](../05-product-data-enrichment.html). The HTML pages fetch and render the sources with Mermaid; they do not embed a second copy of the diagram syntax.
 
 ## Files
 
@@ -16,6 +16,9 @@ These `.mmd` files are the editable source of truth for the diagrams in [Commerc
 | `08-returns-refunds.mmd` | Returns, refunds, and recovery |
 | `09-financial-settlement.mmd` | Supplier settlement and commission ledgers |
 | `10-exception-handling.mmd` | Buyer-safe exception handling |
+| `11-product-enrichment-flow.mmd` | End-to-end Full enrichment, including the text-only path |
+| `12-enrichment-acceptance-policy.mmd` | Confidence, evidence, conflict, auto-apply, and auto-skip decisions |
+| `13-enrichment-reset-and-reprocess.mmd` | Pending-review reset, bounded batches, aggregate gap analysis, and reprocessing loop |
 
 ## Status language
 
@@ -26,11 +29,13 @@ These `.mmd` files are the editable source of truth for the diagrams in [Commerc
 - **Awaiting Verification**: configuration or an adapter exists, but a store/provider sandbox or live test is still required.
 - **Planned**: future operational capability.
 - **Live Verified**: use only when evidence explicitly confirms live operation.
+- **Auto-applied**: accepted AI output was applied with provenance and a change log.
+- **Auto-skipped**: the current result failed evidence/validation/confidence or remained ambiguous; it is recorded with a reason and can be reprocessed after system improvements.
 
 ## Edit and preview
 
 1. Edit the relevant `.mmd` file.
-2. Run `npm install` once, then `npm run validate:mermaid` from the repository root.
-3. Serve the repository over HTTP, for example `python3 -m http.server 8000`, and open `http://localhost:8000/demo/docs/04-commerce-workflows.html`.
+2. Run `npm install` once, then `npm run validate:mermaid` from the repository root to validate both workflow pages and all 13 Mermaid sources.
+3. Serve the repository over HTTP, for example `python3 -m http.server 8000`, and open `http://localhost:8000/demo/docs/04-commerce-workflows.html` or `http://localhost:8000/demo/docs/05-product-data-enrichment.html`.
 
 Opening the HTML file directly with `file://` is not supported because browsers block the page from fetching neighboring `.mmd` source files.

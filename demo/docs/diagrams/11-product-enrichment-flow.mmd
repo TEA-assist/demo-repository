@@ -1,0 +1,36 @@
+flowchart LR
+    Admin[Admin queues autonomous Full batch] --> Reset[Reset old review state and enable auto-apply]
+    Reset --> Scope[Select eligible products across stores]
+    Scope --> Queue[API enqueues bounded chunks of jobs]
+    Queue --> Worker[Bulk enrichment worker]
+
+    Worker --> Images{Usable product images?}
+    Images -->|Yes| Analyze[Analyze images and select target product]
+    Images -->|No| TextOnly[Skip image stage; use product text]
+    Analyze --> Taxonomy[Resolve canonical taxonomy]
+    TextOnly --> Taxonomy
+
+    Taxonomy --> Existing{Valid unique match above 0.65?}
+    Existing -->|Yes| ApplyTax[Apply taxonomy and audit change]
+    Existing -->|No| Classify[Ask AI for an existing match or new taxonomy]
+    Classify --> NewType{New taxonomy proposal above 0.65 and valid?}
+    NewType -->|Yes| CreateType[Create type, category, starter attributes]
+    NewType -->|No| SkipTax[Record auto-skip reason; continue without taxonomy]
+    CreateType --> ApplyTax
+
+    ApplyTax --> Enrich[Extract schema-valid attributes, descriptions, and refresh EN/AR image alt text]
+    SkipTax --> TextFacts[Generate descriptions from supported product facts]
+    Enrich --> Decide[Apply accepted values; refresh image alt text; preserve other existing values]
+    TextFacts --> Decide
+    Decide --> Complete[Complete job and persist fingerprints, provenance, and logs]
+
+    classDef store fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px;
+    classDef platform fill:#dbeafe,stroke:#1d4ed8,color:#102a5e,stroke-width:2px;
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#3b0764,stroke-width:2px;
+    classDef decision fill:#fef3c7,stroke:#a16207,color:#713f12,stroke-width:2px;
+    classDef terminal fill:#ccfbf1,stroke:#0f766e,color:#134e4a,stroke-width:2px;
+    class Admin,Scope store;
+    class Reset,Queue,Worker,ApplyTax,CreateType,Decide,Complete platform;
+    class Analyze,Classify,Enrich,TextFacts ai;
+    class Images,Existing,NewType decision;
+    class SkipTax terminal;
