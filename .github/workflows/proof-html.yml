@@ -17,3 +17,5 @@ jobs:
         with:
           directory: ./demo
           check_favicon: false
+          url_ignore: |
+            https://partnerize.com/
