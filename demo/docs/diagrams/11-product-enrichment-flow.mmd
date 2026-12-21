@@ -1,8 +1,16 @@
 flowchart LR
+    Sync[Product created, edited, or synced] --> Fingerprint[Compute relevant input fingerprint]
+    Fingerprint --> Completed{Completed fingerprint unchanged?}
+    Completed -->|Yes| Skip[Skip queue; no enrichment model call]
+    Completed -->|No| Existing{Matching job pending or running?}
+    Existing -->|Yes| Reuse[Reuse existing idempotent job]
+    Existing -->|No| Queue[Queue one job keyed by fingerprint]
+
     Admin[Admin queues autonomous Full batch] --> Reset[Reset old review state and enable auto-apply]
     Reset --> Scope[Select eligible products across stores]
-    Scope --> Queue[API enqueues bounded chunks of jobs]
+    Scope --> Queue
     Queue --> Worker[Bulk enrichment worker]
+    Reuse --> Worker
 
     Worker --> Images{Usable product images?}
     Images -->|Yes| Analyze[Analyze images and select target product]
@@ -29,8 +37,8 @@ flowchart LR
     classDef ai fill:#ede9fe,stroke:#6d28d9,color:#3b0764,stroke-width:2px;
     classDef decision fill:#fef3c7,stroke:#a16207,color:#713f12,stroke-width:2px;
     classDef terminal fill:#ccfbf1,stroke:#0f766e,color:#134e4a,stroke-width:2px;
-    class Admin,Scope store;
-    class Reset,Queue,Worker,ApplyTax,CreateType,Decide,Complete platform;
+    class Sync,Admin,Scope store;
+    class Fingerprint,Reset,Queue,Reuse,Worker,ApplyTax,CreateType,Decide,Complete platform;
     class Analyze,Classify,Enrich,TextFacts ai;
-    class Images,Existing,NewType decision;
-    class SkipTax terminal;
+    class Images,Completed,Existing,NewType decision;
+    class Skip,SkipTax terminal;
