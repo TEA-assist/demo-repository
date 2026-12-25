@@ -14,6 +14,7 @@ Demo portal for the TEA (AI Product Finder) platform. Live stack runs on `talkto
 | Commerce — Haya Commerce System Guide               | [demo/docs/03-commerce-system.html](demo/docs/03-commerce-system.html)                                 |
 | Commerce — Visual Workflows                         | [demo/docs/04-commerce-workflows.html](demo/docs/04-commerce-workflows.html)                            |
 | Product Data Enrichment — Autonomous workflow       | [demo/docs/05-product-data-enrichment.html](demo/docs/05-product-data-enrichment.html)                  |
+| Hermes Profile Learning — Async personalization     | [demo/docs/06-hermes-profile-learning.html](demo/docs/06-hermes-profile-learning.html)                  |
 | Presentation — Executive Summary                    | [demo/presentation/00-executive-summary.html](demo/presentation/00-executive-summary.html)             |
 | Presentation — Overview                             | [demo/presentation/01-overview.html](demo/presentation/01-overview.html)                               |
 | Presentation — Architecture                         | [demo/presentation/02-architecture.html](demo/presentation/02-architecture.html)                       |
@@ -27,14 +28,14 @@ Demo portal for the TEA (AI Product Finder) platform. Live stack runs on `talkto
 | └ Shopper (web)                                     | [web-user.html](demo/user-guides/web-user.html)                                                        |
 | └ Shopper (mobile)                                  | [demo/user-guides/mobile-app.html](demo/user-guides/mobile-app.html)                                   |
 
-All pages are plain HTML under `demo/` — open directly or via the portal [`index.html`](index.html). Enrichment flowcharts use editable Mermaid sources under `demo/docs/diagrams/` and are checked with `npm run validate:mermaid`.
+All pages are plain HTML under `demo/` — open directly or via the portal [`index.html`](index.html). Workflow and profile-learning flowcharts use editable Mermaid sources under `demo/docs/diagrams/` and are checked with `npm run validate:mermaid`.
 
 ## How to demo
 
 1. Smoke check: `curl -s https://app.talktohaya.com/api/v1/health | jq` (expect `status ok` + `git_sha`).
 2. Present the deck in order 00 → 04, starting at [00-executive-summary.html](demo/presentation/00-executive-summary.html).
 3. Drive the live click-paths (admin → seller → shopper web → shopper mobile) from [demo/prototype/demo-script.html](demo/prototype/demo-script.html).
-4. Hand over role guides + [Full Documentation](demo/docs/00-full-documentation.html). For catalog/AI operations, use [Product Data Enrichment](demo/docs/05-product-data-enrichment.html). For product, operations, and finance discussions, use the [Commerce System Guide](demo/docs/03-commerce-system.html) and [Commerce Visual Workflows](demo/docs/04-commerce-workflows.html).
+4. Hand over role guides + [Full Documentation](demo/docs/00-full-documentation.html). For catalog/AI operations, use [Product Data Enrichment](demo/docs/05-product-data-enrichment.html). For asynchronous personalization and Hermes profile learning (including greeting/anonymous guards and homepage refresh reuse), use [Hermes Profile Learning](demo/docs/06-hermes-profile-learning.html). For product, operations, and finance discussions, use the [Commerce System Guide](demo/docs/03-commerce-system.html) and [Commerce Visual Workflows](demo/docs/04-commerce-workflows.html).
 
 Screenshots live in [`demo/assets/screenshots/`](demo/assets/screenshots/) — captured against production with Playwright (1280×800, checked against `/api/v1/health` git_sha).
 

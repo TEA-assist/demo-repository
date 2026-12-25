@@ -1,6 +1,6 @@
 # Haya Workflow Diagram Sources
 
-These `.mmd` files are the editable source of truth for the diagrams in [Commerce Workflows](../04-commerce-workflows.html) and [Product Data Enrichment](../05-product-data-enrichment.html). The HTML pages fetch and render the sources with Mermaid; they do not embed a second copy of the diagram syntax.
+These `.mmd` files are the editable source of truth for the diagrams in [Commerce Workflows](../04-commerce-workflows.html), [Product Data Enrichment](../05-product-data-enrichment.html), and [Hermes Profile Learning](../06-hermes-profile-learning.html). The HTML pages fetch and render the sources with Mermaid; they do not embed a second copy of the diagram syntax.
 
 ## Files
 
@@ -19,6 +19,9 @@ These `.mmd` files are the editable source of truth for the diagrams in [Commerc
 | `11-product-enrichment-flow.mmd` | End-to-end Full enrichment, including the text-only path |
 | `12-enrichment-acceptance-policy.mmd` | Confidence, evidence, conflict, auto-apply, and auto-skip decisions |
 | `13-enrichment-reset-and-reprocess.mmd` | Pending-review reset, bounded batches, aggregate gap analysis, and reprocessing loop |
+| `14-profile-learning-flow.mmd` | End-to-end asynchronous Hermes profile-learning flow, validation, and monitoring |
+| `15-profile-learning-validation.mmd` | Response validation, invalid-option rejection, and no-change behavior |
+| `16-homepage-conversation-reuse.mmd` | Homepage refresh reuse for signed-in/guest chats and explicit-close fresh sessions |
 
 ## Status language
 
@@ -35,7 +38,7 @@ These `.mmd` files are the editable source of truth for the diagrams in [Commerc
 ## Edit and preview
 
 1. Edit the relevant `.mmd` file.
-2. Run `npm install` once, then `npm run validate:mermaid` from the repository root to validate both workflow pages and all 13 Mermaid sources.
-3. Serve the repository over HTTP, for example `python3 -m http.server 8000`, and open `http://localhost:8000/demo/docs/04-commerce-workflows.html` or `http://localhost:8000/demo/docs/05-product-data-enrichment.html`.
+2. Run `npm install` once, then `npm run validate:mermaid` from the repository root to validate all workflow pages and all 16 Mermaid sources.
+3. Serve the repository over HTTP, for example `python3 -m http.server 8000`, and open `http://localhost:8000/demo/docs/04-commerce-workflows.html`, `http://localhost:8000/demo/docs/05-product-data-enrichment.html`, or `http://localhost:8000/demo/docs/06-hermes-profile-learning.html`.
 
 Opening the HTML file directly with `file://` is not supported because browsers block the page from fetching neighboring `.mmd` source files.

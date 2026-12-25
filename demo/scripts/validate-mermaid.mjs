@@ -37,6 +37,14 @@ const workflowPages = [
       "12-enrichment-acceptance-policy.mmd",
       "13-enrichment-reset-and-reprocess.mmd"
     ]
+  },
+  {
+    page: resolve("demo/docs/06-hermes-profile-learning.html"),
+    files: [
+      "14-profile-learning-flow.mmd",
+      "15-profile-learning-validation.mmd",
+      "16-homepage-conversation-reuse.mmd"
+    ]
   }
 ];
 const expectedFiles = workflowPages.flatMap((workflow) => workflow.files);

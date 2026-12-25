@@ -34,6 +34,7 @@
 <tr><td>8</td><td><a href="03-commerce-system.html">Haya Commerce System Guide</a></td><td>Product / operations / finance</td><td>Store choices, sales models, checkout, delivery, returns, settlement, fields, and live-operation boundaries</td></tr>
 <tr><td>9</td><td><a href="04-commerce-workflows.html">Haya Commerce Visual Workflows</a></td><td>Product / operations / finance / engineering</td><td>10 editable Mermaid diagrams for commerce workflows, status boundaries, and exceptions</td></tr>
 <tr><td>10</td><td><a href="05-product-data-enrichment.html">Product Data Enrichment</a></td><td>Catalog operations / engineering</td><td>Autonomous Full enrichment, confidence/evidence gates, taxonomy creation, text-only fallback, and editable flowcharts</td></tr>
+<tr><td>11</td><td><a href="06-hermes-profile-learning.html">Hermes Profile Learning</a></td><td>Personalization / engineering / admin</td><td>Async five-minute quiet-period learning, private Hermes worker, anonymous/greeting-only guards, homepage refresh reuse, validation/invalid-option policy, encrypted monitoring traces, and flowcharts</td></tr>
 </table>
 
 <h2>System at a glance</h2>
@@ -50,7 +51,7 @@
 
 <h2>Role summary (one paragraph each)</h2>
 <h3>Admin</h3>
-<p>Logs in on <code>dash.talktohaya.com</code> with the admin account. Sees 8 dashboard tiles (Catalog Data, AI Chat, Cron Jobs, Conversations, LLM, Prompts, System, Scrapers). Browses the catalog taxonomy read-only, tests RAG chat with streaming product cards and a debug dialog, reviews AI-description and embedding cron reports (including destructive re-index with confirm), reads user conversations and feedback, generates/imports/judges search-eval queries and reads MRR@10/Recall@10 cards, manages LLM models and encrypted API keys, edits 6 prompt templates, toggles the description cron, tests embeddings, and pastes scraper headers. Full steps: <a href="../user-guides/web-admin.html">Admin Guide →</a></p>
+<p>Logs in on <code>dash.talktohaya.com</code> with the admin account. Uses dashboard tiles and the admin sidebar, including Profile Learning monitoring for asynchronous Hermes preference extraction. Browses the catalog taxonomy read-only, tests RAG chat with streaming product cards and a debug dialog, reviews AI-description and embedding cron reports (including destructive re-index with confirm), reads user conversations and feedback, generates/imports/judges search-eval queries and reads MRR@10/Recall@10 cards, manages LLM models and encrypted API keys, edits 6 prompt templates, toggles the description cron, tests embeddings, and pastes scraper headers. Full steps: <a href="../user-guides/web-admin.html">Admin Guide →</a></p>
 <h3>Store Owner</h3>
 <p>Logs in (or admin uses Switch to Seller) and sees 4 nav items: Dashboard, Stores, Products, Profile. Creates/edits stores (name, phone, logo with crop, location, working hours), manages team members by phone/email with owner/manager roles, adds products through a 6-step wizard ending in AI description generation, and searches the product list with typo-tolerant fuzzy ranking. Full steps: <a href="../user-guides/web-store-owner.html">Store Owner Guide →</a></p>
 <h3>Shopper (web + mobile)</h3>
@@ -62,6 +63,7 @@
 <li><strong>Shopper chat search</strong> is hybrid RAG: the query is embedded (dense vector) and tokenized (BM25 sparse vector), fused with RRF in Qdrant, filtered by color/material/category/brand/gender/size, then answered by the conversational LLM with streaming frames (<code>assistant_start → text_chunk → product_cards → assistant_end</code>).</li>
 <li><strong>Descriptions</strong> are LLM-generated bilingual JSON (en/ar) from 6 controllable prompt templates, with version history and restore.</li>
 <li><strong>Product data enrichment</strong> automatically applies accepted taxonomy, attributes, descriptions, and image alt text. Low-confidence, invalid, conflicting, or ambiguous results are reason-coded and reprocessable instead of waiting for product-by-product admin review. See <a href="05-product-data-enrichment.html">Product Data Enrichment →</a>.</li>
+<li><strong>Profile learning</strong> runs asynchronously after an authenticated conversation has been quiet for five minutes. A private Hermes profile worker proposes durable fashion preferences; the API validates evidence and catalog IDs, writes only accepted changes, and exposes paginated job/attempt traces to admins. Anonymous chats never queue; single-turn greeting-only conversations are skipped before Hermes; skipped jobs show a content-free reason and do not increment attempts; unknown catalog values reject the patch without creating new options. Homepage refresh reuses the active signed-in conversation or valid guest session, while explicit close starts fresh. See <a href="06-hermes-profile-learning.html">Hermes Profile Learning →</a>.</li>
 <li><strong>Quality</strong> is measured on a 166-query golden set with MRR@10 and Recall@10 (overall + EN/AR), judged in the admin panel with <code>limit:20</code> searches.</li>
 <li>Deep dive: <a href="01-technical-manual.html">Technical Manual § AI pipeline</a> and <a href="../presentation/03-ai-pipeline.html">Presentation 03</a>.</li>
 </ul>
@@ -72,8 +74,9 @@
 <li>Infra: 5 Swarm stacks on one overlay network; Caddy TLS via Cloudflare DNS-01; Postgres/Redis/RabbitMQ/MinIO/Qdrant; Grafana/Loki monitoring.</li>
 <li>Known hardening note: <code>loki:3100</code> has no auth and <code>qdrant:6333</code> is host-published — remediation options are documented in the technical manual.</li>
 <li>CI/CD: all repos build on self-hosted <code>[self-hosted, tea-server]</code> runners with quality gates → build → migrate → serialized Swarm deploy; <code>/health</code> exposes <code>git_sha</code> for demo verification.</li>
+<li>Profile-learning workers are private services on the overlay network. Request/response trace snapshots are encrypted at rest with <code>LLM_ENCRYPTION_KEY</code>, admin-only, audited in activity logs, and automatically expire after 7 days; customer phone numbers are joined server-side for the admin list and never sent to Hermes.</li>
 </ul>
 
 <div class="note">Start the live demo with the <a href="../prototype/demo-script.html">Demo Script</a> (smoke check first), or present with the <a href="../presentation/00-executive-summary.html">slide deck</a>.</div>
-<p class="nav"><a href="../../index.html">Portal</a> · <a href="01-technical-manual.html">Technical Manual →</a> · <a href="04-commerce-workflows.html">Commerce Visual Workflows</a> · <a href="05-product-data-enrichment.html">Product Data Enrichment</a></p>
+<p class="nav"><a href="../../index.html">Portal</a> · <a href="01-technical-manual.html">Technical Manual →</a> · <a href="04-commerce-workflows.html">Commerce Visual Workflows</a> · <a href="05-product-data-enrichment.html">Product Data Enrichment</a> · <a href="06-hermes-profile-learning.html">Hermes Profile Learning</a></p>
 </body></html>

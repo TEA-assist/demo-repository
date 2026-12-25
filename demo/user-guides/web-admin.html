@@ -51,6 +51,17 @@
 <h2>6. Conversations (<code>/admin/chats</code>)</h2>
 <p>Read shoppers' chats + feedback. Columns include title + anonymous badge. Open a row for full message history (<code>GET /admin/chats/{id}/messages</code>) with ratings. There is no purge endpoint — history is retained.</p>
 
+<h2>6a. Profile Learning (<code>/admin/profile-learning</code>)</h2>
+<p>Monitor asynchronous Hermes preference extraction after the five-minute chat quiet period. The page shows job state (<code>idle</code>, <code>waiting_turn</code>, <code>pending</code>, <code>running</code>, <code>retry</code>, <code>failed</code>), generation/attempt/turn progress, timestamps, and the customer phone joined from the Haya user record. Filter by status and use the paginated job table.</p>
+<ol>
+<li>Click <strong>View attempts</strong> on a job to open its attempt history. Attempts are paginated server-side and show status, result (<code>applied</code>/<code>no_change</code>/<code>stale</code>), model, duration, error metadata, and expiry time.</li>
+<li>Expand an attempt to decrypt its <strong>Sent to Hermes</strong> request JSON and <strong>Received from Hermes</strong> response JSON. Decryption happens only when an admin opens the attempt and is recorded in the activity log. Copy JSON is available per snapshot.</li>
+<li>Snapshots are encrypted at rest and expire automatically after 7 days. Phone numbers are never in Hermes requests or trace snapshots; they are only shown in the admin job list/dialog.</li>
+<li>If Hermes returns an invalid catalog option such as an unknown material ID, the API rejects the merged patch, leaves the existing profile unchanged, records <code>no_change</code>, and does not create a new catalog option. The attempt response remains visible for diagnosis.</li>
+<li><strong>Skipped jobs:</strong> anonymous chats never queue; a single-turn greeting-only conversation or a missing Haya user is skipped before Hermes. Skipped jobs stay <code>idle</code> (or pending for later batches) with a content-free skip reason such as <code>greeting_only</code> or <code>user_not_found</code>, zero Hermes attempts, and no attempt trace. Attempts count only actual Hermes calls.</li>
+</ol>
+<p>See <a href="../docs/06-hermes-profile-learning.html">Hermes Profile Learning</a> for request/response examples and flowcharts. The worker uses the <strong>User Communication Model</strong> selected under Settings → LLM.</p>
+
 <h2>7. Search Evaluation (<code>/admin/search-eval</code>) — the quality lab</h2>
 <ol>
 <li><strong>Generate</strong>: ask the LLM for 1–50 fresh queries (EN/AR checkboxes). They arrive as <code>pending</code> rows.</li>
@@ -77,6 +88,8 @@
 <tr><td>Change AI wording</td><td>Settings → Prompts → edit template → Save</td></tr>
 <tr><td>Pause auto-descriptions</td><td>Settings → System → cron toggle off</td></tr>
 <tr><td>Run autonomous catalog enrichment</td><td>Product Enrichment → Full enrichment → All stores → choose the 10k batch scope → Queue</td></tr>
+<tr><td>Inspect profile-learning jobs or attempts</td><td>Profile Learning → filter/status or View attempts → expand an attempt</td></tr>
+<tr><td>Refresh the home page without creating a chat</td><td>Signed-in: active conversation is reused; guest: valid anonymous session is reused from sessionStorage</td></tr>
 <tr><td>Fix a scraper login</td><td>Settings → Scrapers → paste fresh header → Save</td></tr>
 <tr><td>View as seller</td><td>Sidebar → Switch to Seller (check <code>tea_preferred_view</code>)</td></tr>
 </table>

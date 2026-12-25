@@ -1,0 +1,24 @@
+flowchart TD
+    Mount[Homepage loads or refreshes] --> SignedIn{Auth resolved and signed in?}
+    SignedIn -->|Yes| Reuse[POST /chats with create_new false]
+    Reuse --> Existing{Active conversation exists?}
+    Existing -->|Yes| KeepAuth[Reuse active conversation and merge saved history]
+    Existing -->|No| NewAuth[Create one active conversation]
+    SignedIn -->|No| Stored{Valid anonymous session stored for this locale?}
+    Stored -->|Yes| KeepGuest[Reuse conversation ID and token until JWT expiry]
+    Stored -->|No| NewGuest[POST /chat/anonymous-session and store token with expiry]
+    KeepAuth --> Same[Refresh keeps the same conversation]
+    NewAuth --> Same
+    KeepGuest --> Same
+    NewGuest --> Same
+    Same --> Close{User explicitly closes the chat?}
+    Close -->|No| Done[No new empty conversation on refresh]
+    Close -->|Yes| Fresh[Clear session and start a fresh conversation or guest session]
+    Fresh --> Done
+
+    classDef platform fill:#dbeafe,stroke:#1d4ed8,color:#102a5e,stroke-width:2px;
+    classDef decision fill:#fef3c7,stroke:#a16207,color:#713f12,stroke-width:2px;
+    classDef done fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px;
+    class Mount,Reuse,KeepAuth,NewAuth,KeepGuest,NewGuest,Same,Fresh platform;
+    class SignedIn,Existing,Stored,Close decision;
+    class Done done;

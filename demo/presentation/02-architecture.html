@@ -20,10 +20,11 @@
 
 <h2>Data plane</h2>
 <ul>
-<li>Transactional: Postgres 16 (7,682 store_products, 11k+ embeddings rows) + Mongo Atlas (chat conversations/messages, optional → 503 when absent)</li>
+<li>Transactional: Postgres 16 (7,682 store_products, 11k+ embeddings rows) + Mongo Atlas (chat conversations/messages, optional → 503 when absent; profile-learning debounce state and encrypted 7-day attempt traces)</li>
 <li>Semantic: Qdrant per-model collections <code>products-qwen3-embedding-4b</code> — point id = <code>uuid5(product_id_lang)</code>, dense+BM25 sparse indexed</li>
 <li>Object storage: MinIO 4 buckets — <code>product-graph</code>, <code>temp-files</code>, <code>profile-photos</code>, <code>store-photos</code></li>
 <li>Cache/rate-limit: Redis (response cache, rate Limit/INCR Lua, distributed cron locks)</li>
+<li>Private profile workers: <code>profile-learning-worker</code> (API image) + DB-free <code>ai-profile-worker</code> (Hermes runtime) on the overlay network with no public ports.</li>
 <li>Bootstrap: Engine always asks the API on startup (idempotent, backoff 5s→60s ×12) — no skip-if-file-exists.</li>
 </ul>
 

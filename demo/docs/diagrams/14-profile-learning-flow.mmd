@@ -1,0 +1,45 @@
+flowchart TB
+    Shopper[Shopper sends chat message] --> Auth{Authenticated session?}
+    Auth -->|No| Anonymous[Anonymous chat stays out of profileLearning; no job queued]
+    Auth -->|Yes| Persist[API persists user and assistant or failed message with shared turn ID]
+    Persist --> Quiet[Mongo profileLearning records a 300 second quiet deadline]
+    Quiet --> NewTurn{New user turn before deadline?}
+    NewTurn -->|Yes| Supersede[Increment generation and supersede older pending work]
+    Supersede --> Quiet
+    NewTurn -->|No| Due[Job becomes due]
+    Due --> Claim[API profile-learning-worker claims job with a lease]
+    Claim --> Guard{Haya user exists and single-turn is not greeting-only?}
+    Guard -->|No| Skip[Mark turns done; record lastSkipReason; restore claim attempt count; no Hermes call or trace]
+    Guard -->|Yes| Snapshot[Load bounded turns, current profile, and matching catalog candidates]
+    Snapshot --> Extract[Call private AI profile worker POST /profile/extract]
+    Extract --> Hermes[AI profile worker starts a fresh Hermes AIAgent]
+    Hermes --> LLM[Communication model call with no tools, memory, or persistence]
+    LLM --> Result{Response and provider success?}
+    Result -->|No| Retry[Record failed attempt and schedule bounded retry]
+    Retry --> Due
+    Result -->|Yes| CheckGen{Generation still current?}
+    CheckGen -->|No| Stale[Discard stale result and record stale attempt]
+    CheckGen -->|Yes| Validate[API validates schema, evidence, confidence, ordering, and catalog IDs]
+    Validate --> Decision{Valid changes applied?}
+    Decision -->|Yes| Write[Write profile and idempotency event in PostgreSQL]
+    Decision -->|No| NoChange[Keep existing profile and record no_change]
+    Write --> Ack[Mark Mongo turns done and finish job]
+    NoChange --> Ack
+    Stale --> Monitor[Admin monitoring page]
+    Skip --> Monitor
+    Ack --> Monitor
+    Retry --> Monitor
+    Monitor --> Trace[Admin expands an attempt to decrypt request and response snapshots]
+
+    classDef done fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px;
+    classDef platform fill:#dbeafe,stroke:#1d4ed8,color:#102a5e,stroke-width:2px;
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#3b0764,stroke-width:2px;
+    classDef decision fill:#fef3c7,stroke:#a16207,color:#713f12,stroke-width:2px;
+    classDef terminal fill:#ccfbf1,stroke:#0f766e,color:#134e4a,stroke-width:2px;
+    classDef skipped fill:#fef3c7,stroke:#a16207,color:#713f12,stroke-width:2px;
+    class Shopper,Persist,Quiet,Due,Claim,Guard,Snapshot,Extract,Retry,Validate,Write,Ack,Monitor,Trace platform;
+    class Hermes,LLM ai;
+    class Auth,NewTurn,Result,CheckGen,Decision decision;
+    class Stale,NoChange,Anonymous terminal;
+    class Skip skipped;
+    class Write done;

@@ -1,0 +1,26 @@
+flowchart TD
+    Input[Hermes extraction response] --> Schema{Matches response schema and job correlation?}
+    Schema -->|No| Retry[Reject response and retry job; profile unchanged]
+    Schema -->|Yes| Evidence{Suggestion confidence at least 0.90 with quote found in user message?}
+    Evidence -->|No| Drop[Drop that suggestion before apply]
+    Evidence -->|Yes| Candidate[Build merged profile candidate]
+    Drop --> Candidate
+    Candidate --> AnyChanged{Any suggestion changed the candidate profile?}
+    AnyChanged -->|No| NoChange[Record no_change; keep existing profile]
+    AnyChanged -->|Yes| Catalog{All values and IDs valid against current catalog and profile policy?}
+    Catalog -->|No, for example missing Wool material ID| RejectPatch[Reject the whole patch; restore original preferences and gender]
+    Catalog -->|Yes| Persist[Persist profile and idempotency event]
+    RejectPatch --> NoChange
+    Persist --> Done[Checkpoint job complete]
+    NoChange --> Done
+    Retry --> FailedAttempt[Attempt recorded as failed; job stays durable for retry]
+
+    classDef platform fill:#dbeafe,stroke:#1d4ed8,color:#102a5e,stroke-width:2px;
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#3b0764,stroke-width:2px;
+    classDef decision fill:#fef3c7,stroke:#a16207,color:#713f12,stroke-width:2px;
+    classDef rejected fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d,stroke-width:2px;
+    classDef accepted fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px;
+    class Input ai;
+    class Schema,Evidence,AnyChanged,Catalog decision;
+    class Retry,Drop,RejectPatch,FailedAttempt rejected;
+    class Persist,Done,NoChange,Candidate accepted;

@@ -4,7 +4,7 @@ Documentation and demo portal for the TEA-assist platform. This repo does not ru
 
 ## Contents
 
-- `demo/docs/` — full documentation and technical manual (HTML).
+- `demo/docs/` — full documentation and technical manual (HTML), including the [Hermes profile learning guide](../demo/docs/06-hermes-profile-learning.html) and editable Mermaid workflow diagrams.
 - `demo/presentation/` — executive/architecture/AI pipeline/investor decks.
 - `demo/prototype/demo-script.html` — live click-path demo script.
 - `demo/user-guides/` — admin, store owner, shopper web, shopper mobile guides.
