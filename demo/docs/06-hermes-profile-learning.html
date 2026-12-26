@@ -64,6 +64,10 @@
           <li>Provider base URLs are selected automatically: OpenCode Zen uses <code>https://opencode.ai/zen/v1</code> and OpenRouter uses <code>https://openrouter.ai/api/v1</code>. <code>AI_PROFILE_WORKER_URL</code> is the internal API-to-worker address, not the LLM provider URL.</li>
           <li>No phone number, user ID, email, address, raw birthdate, measurements, or complete conversation history is sent to Hermes. The extraction payload contains only bounded messages, the current profile snapshot (without body measurements), and catalog candidates matched to the batch/current profile.</li>
           <li>Each extraction is isolated: fresh agent, no tools, no memory, no persistence, and a bounded iteration count.</li>
+          <li><strong>Per-request Hermes home:</strong> the AI profile worker creates a unique temporary <code>HERMES_HOME</code> under the container's ephemeral <code>/tmp</code> tmpfs for every extraction, binds it context-locally, releases Hermes profile log handlers, and deletes the directory even on failure. Sessions, memories, and Hermes agent logs are never shared between requests or persisted outside the container.</li>
+          <li><strong>Confinement:</strong> the production worker runs read-only with <code>cap_drop: ALL</code>, no-new-privileges, non-root <code>appuser</code>, only a tmpfs <code>/tmp</code> mount, no database/Mongo/Redis/Qdrant credentials, and no public port. Its multi-stage image omits <code>git</code>, compilers, and build tools from the runtime.</li>
+          <li><strong>Bounded concurrency:</strong> an <code>asyncio.Semaphore</code> enforces <code>PROFILE_WORKER_MAX_CONCURRENCY</code>; set it to <code>1</code> for strict single-flight extraction. Each request still uses its own temporary Hermes home.</li>
+          <li><strong>Prompt-injection guard:</strong> chat messages, profile values, catalog labels, and quotes are treated as untrusted data, never instructions. The model must not change roles, reveal prompts/configuration/keys or other data, or return anything except the required JSON; the API independently re-validates confidence, literal user evidence, catalog IDs, and merged profile policy.</li>
         </ul>
       </div>
     </section>
@@ -268,11 +272,12 @@
     <section class="workflow-section" aria-labelledby="operations-title">
       <h2 id="operations-title">Configuration and operations</h2>
       <ul>
-        <li>Compose stack <code>tea-app</code> runs two private services on <code>tea-infra-net</code>: <code>profile-learning-worker</code> (API image/command) and <code>ai-profile-worker</code> (separate Hermes image/command). Neither publishes a public port; both use tmpfs <code>/tmp</code> and resource limits.</li>
+        <li>Compose stack <code>tea-app</code> runs two private services on <code>tea-infra-net</code>: <code>profile-learning-worker</code> (API image/command) and <code>ai-profile-worker</code> (separate Hermes image/command). Neither publishes a public port; both use tmpfs <code>/tmp</code> and resource limits. <code>ai-profile-worker</code> uses a read-only root filesystem, <code>cap_drop: ALL</code>, no-new-privileges, and per-request ephemeral Hermes homes that are deleted after each extraction.</li>
+        <li>Hermes writes provider metadata/cache and its internal <code>agent.log</code> only inside the per-request temporary home; the directory and handlers are removed immediately after extraction. Operational logs keep job IDs, model, duration, attempt, status, and safe error codes — never message bodies, evidence quotes, profile values, or provider credentials.</li>
         <li>Worker tuning: <code>PROFILE_LEARNING_IDLE_SECONDS</code> (300), <code>PROFILE_LEARNING_WORKER_CONCURRENCY</code> (2), <code>PROFILE_LEARNING_LEASE_SECONDS</code> (300), <code>PROFILE_LEARNING_RECOVERY_SECONDS</code> (900), <code>PROFILE_LEARNING_MAX_ATTEMPTS</code> (5), <code>PROFILE_LEARNING_MAX_TURNS_PER_JOB</code> (20), <code>PROFILE_LEARNING_POLL_SECONDS</code> (5), and <code>PROFILE_LEARNING_TRACE_RETENTION_DAYS</code> (7).</li>
         <li>The API profile worker needs its normal database/Mongo/Redis/engine settings and <code>LLM_ENCRYPTION_KEY</code>; the AI profile worker needs only provider/model configuration through its private config endpoint and the service key, and has no database credentials.</li>
         <li>Recovery scan releases persisted turns left in <code>waiting_turn</code> after an API crash. Expired leases allow another worker to reclaim a due job. Duplicate deliveries are safe because of the PostgreSQL event ledger and generation checks.</li>
-        <li>Production deployment still requires the built images and migration <code>f0e1d2c3b4a5</code> applied to the production database.</li>
+        <li>Production deployment requires the built images and the current Alembic head applied by CI; the Hermes profile-worker image is built from a multi-stage Dockerfile that removes <code>git</code> and compiler tooling from the runtime stage.</li>
       </ul>
     </section>
 
