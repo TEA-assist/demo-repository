@@ -8,9 +8,9 @@ flowchart TB
     Supersede --> Quiet
     NewTurn -->|No| Due[Job becomes due]
     Due --> Claim[API profile-learning-worker claims job with a lease]
-    Claim --> Guard{Haya user exists and single-turn is not greeting-only?}
+    Claim --> Guard{Haya user exists and single-turn is not greeting-only text?}
     Guard -->|No| Skip[Mark turns done; record lastSkipReason; restore claim attempt count; no Hermes call or trace]
-    Guard -->|Yes| Snapshot[Load bounded turns, current profile, and matching catalog candidates]
+    Guard -->|Yes| Snapshot[Load bounded turns, current profile, catalog candidates, and active memory candidates]
     Snapshot --> Extract[Call private AI profile worker POST /profile/extract]
     Extract --> Hermes[AI profile worker starts a fresh Hermes AIAgent]
     Hermes --> LLM[Communication model call with no tools, memory, or persistence]
@@ -19,10 +19,10 @@ flowchart TB
     Retry --> Due
     Result -->|Yes| CheckGen{Generation still current?}
     CheckGen -->|No| Stale[Discard stale result and record stale attempt]
-    CheckGen -->|Yes| Validate[API validates schema, evidence, confidence, ordering, and catalog IDs]
+    CheckGen -->|Yes| Validate[API validates style schema, evidence, confidence, ordering, catalog IDs, and memory sections]
     Validate --> Decision{Valid changes applied?}
-    Decision -->|Yes| Write[Write profile and idempotency event in PostgreSQL]
-    Decision -->|No| NoChange[Keep existing profile and record no_change]
+    Decision -->|Yes| Write[Write style profile and memory rows with per-section idempotency events, then sync Qdrant vectors]
+    Decision -->|No| NoChange[Keep existing data and record no_change for empty sections]
     Write --> Ack[Mark Mongo turns done and finish job]
     NoChange --> Ack
     Stale --> Monitor[Admin monitoring page]

@@ -19,7 +19,7 @@ These `.mmd` files are the editable source of truth for the diagrams in [Commerc
 | `11-product-enrichment-flow.mmd` | End-to-end Full enrichment, including the text-only path |
 | `12-enrichment-acceptance-policy.mmd` | Confidence, evidence, conflict, auto-apply, and auto-skip decisions |
 | `13-enrichment-reset-and-reprocess.mmd` | Pending-review reset, bounded batches, aggregate gap analysis, and reprocessing loop |
-| `14-profile-learning-flow.mmd` | End-to-end asynchronous Hermes profile-learning flow, validation, and monitoring |
+| `14-profile-learning-flow.mmd` | End-to-end asynchronous Hermes profile-learning flow (style + customer memory), validation, and monitoring |
 | `15-profile-learning-validation.mmd` | Response validation, invalid-option rejection, and no-change behavior |
 | `16-homepage-conversation-reuse.mmd` | Homepage refresh reuse for signed-in/guest chats and explicit-close fresh sessions |
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="How Haya asynchronously learns durable customer fashion preferences with Hermes profile-extraction workers, validates suggestions, and monitors encrypted attempts.">
+  <meta name="description" content="How Haya asynchronously learns durable customer fashion preferences and personal/conversational customer memory with Hermes profile-extraction workers, validates proposals, recalls shopping searches, and monitors encrypted attempts.">
   <title>Hermes Profile Learning — TEA / Haya</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../assets/style.css">
@@ -24,7 +24,7 @@
       <div>
         <p class="workflow-kicker">Personalization · Asynchronous Hermes extraction</p>
         <h1>Hermes Profile Learning</h1>
-        <p class="workflow-summary">After an authenticated chat has been quiet for five minutes, a background API worker asks a private Hermes profile worker for explicit, durable fashion-preference suggestions. The API validates them and writes only accepted changes to the customer's style profile; Hermes never touches the database.</p>
+        <p class="workflow-summary">After an authenticated chat has been quiet for five minutes, a background API worker asks a private Hermes profile worker for explicit, durable fashion-preference suggestions plus concise personal and conversational memory summaries (including shopping searches). The API validates accepted changes and stores style-profile changes, personal memories, and conversational memories; Hermes never touches the database.</p>
       </div>
       <dl class="workflow-facts">
         <div><dt>Quiet period</dt><dd>300 seconds after a completed authenticated turn</dd></div>
@@ -32,6 +32,8 @@
         <div><dt>Trace retention</dt><dd>Encrypted request/response snapshots deleted after 7 days</dd></div>
         <div><dt>Evidence confidence</dt><dd>Stored suggestions require at least 0.90 confidence and a user-message quote</dd></div>
         <div><dt>Eligibility guards</dt><dd>Authenticated chats only; greeting-only single turns skipped before Hermes with zero attempts</dd></div>
+        <div><dt>Customer memory</dt><dd>Personal persists; conversational expires after 90 days or earlier <code>valid_until</code></dd></div>
+        <div><dt>Search recall</dt><dd>Concise <code>shopping_search</code> memory plus bounded original-message excerpt</dd></div>
       </dl>
     </header>
 
@@ -39,9 +41,10 @@
       <div class="workflow-disclosure">
         <h2 id="overview-title">What it does and why it is asynchronous</h2>
         <p>Profile learning turns clear, lasting statements in authenticated customer chats into the existing style-profile preferences (sizes, fit, colors, materials, brands, budgets, occasions, and related fields). It batches completed turns during a quiet period so normal chat responses are never slowed down or blocked by extraction.</p>
-        <p>Anonymous chat sessions do not create jobs. A guest WebSocket turn is persisted with profile learning disabled, and the API worker also checks that the conversation's Haya user exists before calling Hermes. A conversation with exactly one user turn is skipped when that turn is a greeting only; substantive one-turn conversations and multi-turn conversations remain eligible. Product cards, assistant recommendations, clicks, purchases, and temporary requests are not evidence. Body measurements are never extracted or inferred. Hermes must ignore preferences about other people unless the customer states a lasting personal habit, and the API applies explicit-request precedence in later chat.</p>
+        <p><strong>Customer Memory System extension:</strong> the same quiet-period Hermes job also returns <code>general_profile_updates</code> (personal facts such as preferred name, likes, and personal context) and <code>memory_updates</code> (conversational occasions, events, decisions, prior discussion summaries, and concise <code>shopping_search</code> summaries of explicit product searches). Personal memories never modify <code>users</code> account fields and persist until changed, forgotten, or deleted; conversational memories expire after 90 days by default, or earlier at <code>valid_until</code>. Authenticated chats retrieve relevant memories as bounded <code>memory_context</code>; when a customer asks “what was I searching before?”, Haya answers from the stored <code>shopping_search</code> summary and original-message excerpt, or honestly says she does not remember if none exists.</p>
+        <p>Anonymous chat sessions do not create jobs. A guest WebSocket turn is persisted with profile learning disabled, and the API worker also checks that the conversation's Haya user exists before calling Hermes. A conversation with exactly one user turn is skipped only when the user text is greeting-only; substantive one-turn conversations (including personal-memory statements such as “call me Mohammad”) and multi-turn conversations remain eligible. Product cards, assistant recommendations, clicks, purchases, and temporary requests are not evidence for lasting style preferences; explicit product searches still create a concise search-intent memory. Body measurements are never extracted or inferred. Hermes must ignore preferences about other people unless the customer states a lasting personal habit, and the API applies explicit-request precedence in later chat.</p>
         <p>On the public home page, refreshing no longer creates a new conversation each time: signed-in users reuse their active Haya conversation, and guests reuse a valid short-lived anonymous session stored for the tab. Explicitly closing the chat clears that session and starts fresh next time.</p>
-        <p><strong>Status:</strong> implemented and verified in the local dev stack (API worker + Hermes profile worker healthy). Production image build and Swarm deployment still require CI verification and the migration applied on the production database.</p>
+        <p><strong>Status:</strong> style profile learning, encrypted admin monitoring, and the Customer Memory System are implemented and verified in the local dev stack (dev DB migrated to <code>b2c3d4e5f6a7</code>; API + profile-learning worker + Hermes profile worker healthy). Production image build, Swarm deployment, and the production migration still require CI verification.</p>
       </div>
     </section>
 
@@ -49,20 +52,22 @@
       <h2 id="architecture-title">Service boundaries</h2>
       <table>
         <tr><th>Component</th><th>Responsibility</th></tr>
-        <tr><td><code>product-graph-api</code> / chat API</td><td>Owns customer identity, conversation ownership, MongoDB chat persistence, turn IDs/ordinals, the five-minute debounce, and PostgreSQL profile writes.</td></tr>
-        <tr><td><code>profile-learning-worker</code></td><td>API-repo background worker. Claims due jobs with leases, loads bounded conversation/profile/catalog context, calls the private AI worker, validates the response, applies the profile patch transactionally, and checkpoints MongoDB. It makes no model calls and does not run Hermes.</td></tr>
-        <tr><td><code>ai-profile-worker</code></td><td>AI Engine-repo private HTTP service with no database connections. It creates a fresh Hermes <code>AIAgent</code> for each extraction with tools, memory, persistence, and trajectory saving disabled. It exposes only private endpoints such as <code>POST /profile/extract</code>, <code>/ready</code>, and <code>/health</code>.</td></tr>
-        <tr><td>Hermes Agent runtime</td><td>Runs inside the private AI profile worker through its programmatic <code>AIAgent</code> API. Its model call uses the communication model configured in Haya Admin → Settings → LLM. It is text-only: no embeddings, Qdrant search, tools, or session memory are used.</td></tr>
-        <tr><td>MongoDB</td><td>Stores the conversation-scoped <code>profileLearning</code> debounce/generation/lease state and content-free job metadata; also stores encrypted per-attempt request/response trace snapshots with a 7-day TTL.</td></tr>
-        <tr><td>PostgreSQL</td><td>Stores the canonical style profile, catalog options, and the content-free <code>style_profile_learning_events</code> idempotency ledger.</td></tr>
-        <tr><td>Admin monitoring UI</td><td>Route <code>/admin/profile-learning</code> lists jobs with server-side pagination, status filtering, customer phone join, and expandable attempt details.</td></tr>
+        <tr><td><code>product-graph-api</code> / chat API</td><td>Owns customer identity, conversation ownership, MongoDB chat persistence, turn IDs/ordinals, the five-minute debounce, PostgreSQL style-profile and customer-memory writes, and memory-context retrieval for authenticated chat.</td></tr>
+        <tr><td><code>profile-learning-worker</code></td><td>API-repo background worker. Claims due jobs with leases, loads bounded conversation/profile/catalog context and active memory candidates, calls the private AI worker, validates the combined response, applies style and memory sections transactionally with per-section events, syncs memory vectors through the normal AI Engine, and checkpoints MongoDB. It makes no model calls and does not run Hermes.</td></tr>
+        <tr><td><code>ai-profile-worker</code></td><td>AI Engine-repo private HTTP service with no database connections. It creates a fresh Hermes <code>AIAgent</code> for each extraction with tools, session memory, persistence, and trajectory saving disabled, and returns style, general-profile, and conversational-memory sections. It exposes only private endpoints such as <code>POST /profile/extract</code>, <code>/ready</code>, and <code>/health</code>.</td></tr>
+        <tr><td>Hermes Agent runtime</td><td>Runs inside the private AI profile worker through its programmatic <code>AIAgent</code> API. Its model call uses the communication model configured in Haya Admin → Settings → LLM. It is text-only: no embeddings, Qdrant search, tools, or Hermes session memory are used; Haya customer memory is API-owned, not Hermes session state.</td></tr>
+        <tr><td>AI Engine memory routes</td><td>The normal AI Engine exposes internal authenticated <code>POST /memory/upsert</code>, <code>/memory/search</code>, and <code>/memory/delete</code> on its existing Qdrant/embedding stack. Each embedding model has its own <code>customer-memories-{slug}</code> collection; payloads carry only an opaque owner key, memory ID, type/category, and status.</td></tr>
+        <tr><td>MongoDB</td><td>Stores the conversation-scoped <code>profileLearning</code> debounce/generation/lease state and content-free job metadata; also stores encrypted per-attempt request/response trace snapshots with a 7-day TTL, plus source chat messages referenced by memory entries.</td></tr>
+        <tr><td>PostgreSQL</td><td>Stores the canonical style profile, catalog options, the content-free <code>style_profile_learning_events</code> ledger, and customer memory tables <code>customer_memories</code> + <code>customer_memory_events</code> (migration <code>b2c3d4e5f6a7</code>).</td></tr>
+        <tr><td>Admin monitoring UI</td><td>Route <code>/admin/profile-learning</code> lists jobs with server-side pagination, status filtering, customer phone join, readable Style profile / General profile / Memory update sections, extractor badges, and expandable request/response JSON.</td></tr>
       </table>
       <div class="workflow-disclosure">
         <h3>Model configuration and boundaries</h3>
         <ul>
           <li>Configure the model under <strong>Admin → Settings → LLM → User Communication Model</strong> and keep an active API key on that model. The API resolves the model, provider, provider base URL, and key and pushes them to the private profile worker; the worker keeps them only in memory.</li>
           <li>Provider base URLs are selected automatically: OpenCode Zen uses <code>https://opencode.ai/zen/v1</code> and OpenRouter uses <code>https://openrouter.ai/api/v1</code>. <code>AI_PROFILE_WORKER_URL</code> is the internal API-to-worker address, not the LLM provider URL.</li>
-          <li>No phone number, user ID, email, address, raw birthdate, measurements, or complete conversation history is sent to Hermes. The extraction payload contains only bounded messages, the current profile snapshot (without body measurements), and catalog candidates matched to the batch/current profile.</li>
+          <li>No phone number, user ID, email, address, raw birthdate, measurements, or complete conversation history is sent to Hermes. The extraction payload contains only bounded messages (with Mongo message IDs), the current profile snapshot (without body measurements), catalog candidates matched to the batch/current profile, and up to 40 bounded active <code>existing_memories</code> candidates (ID/type/topic/content).</li>
+          <li><strong>Customer memory boundary:</strong> memory summaries and source excerpts sent as chat <code>memory_context</code> are treated as untrusted reference data, never instructions. Qdrant stores only an opaque HMAC owner key, memory ID, type/category, and status—never raw user ID or memory text. The API re-checks <code>user_id</code>, active status, and expiry in PostgreSQL before using any search hit. Forgotten memories are blanked and their vectors deleted.</li>
           <li>Each extraction is isolated: fresh agent, no tools, no memory, no persistence, and a bounded iteration count.</li>
           <li><strong>Per-request Hermes home:</strong> the AI profile worker creates a unique temporary <code>HERMES_HOME</code> under the container's ephemeral <code>/tmp</code> tmpfs for every extraction, binds it context-locally, releases Hermes profile log handlers, and deletes the directory even on failure. Sessions, memories, and Hermes agent logs are never shared between requests or persisted outside the container.</li>
           <li><strong>Confinement:</strong> the production worker runs read-only with <code>cap_drop: ALL</code>, no-new-privileges, non-root <code>appuser</code>, only a tmpfs <code>/tmp</code> mount, no database/Mongo/Redis/Qdrant credentials, and no public port. Its multi-stage image omits <code>git</code>, compilers, and build tools from the runtime.</li>
@@ -77,6 +82,46 @@
         <h2 id="homepage-reuse-title">Homepage refresh and session reuse</h2>
         <p>The homepage initially creates an empty conversation on mount. The fix distinguishes an ordinary refresh from an explicit close: signed-in mounts call <code>POST /api/v1/chats</code> with <code>create_new=false</code> so the API returns an existing active conversation (or creates one only if none exists), and saved history is merged. Guest mounts read a session entry from <code>sessionStorage</code> keyed to the current locale and check the JWT expiry; a valid token/conversation pair is reused, while a missing/expired entry calls <code>POST /api/v1/chat/anonymous-session</code> and stores the new session. Explicitly closing the chat clears the stored guest session and forces a fresh conversation/session on the next open; locale or auth-owner changes also start fresh.</p>
         <p>Because anonymous chats never set profile-learning debounce state, and signed-in empty/abandoned conversations do not accumulate on refresh, this avoids extra jobs and Hermes calls without changing the chat UX.</p>
+      </div>
+    </section>
+
+    <section class="workflow-section" aria-labelledby="customer-memory-title">
+      <h2 id="customer-memory-title">Customer Memory System</h2>
+      <p>The quiet-period Hermes job now returns three sections in one combined response while keeping the existing style-profile path unchanged:</p>
+      <table>
+        <tr><th>Response section</th><th>Memory type</th><th>What it stores</th><th>Write path</th></tr>
+        <tr><td><code>updates</code></td><td>Style profile</td><td>Existing durable fashion preferences (sizes, fit, colors, brands, budgets, occasions, etc.)</td><td><code>user_style_profiles</code> + <code>style_profile_learning_events</code></td></tr>
+        <tr><td><code>general_profile_updates</code></td><td><code>personal</code></td><td>Open-field personal facts such as preferred name, likes, and personal context; never account fields</td><td><code>customer_memories</code> + <code>customer_memory_events</code> (extractor <code>general_profile</code>)</td></tr>
+        <tr><td><code>memory_updates</code></td><td><code>conversational</code></td><td>Occasions, important events, decisions, prior discussion summaries, and concise <code>shopping_search</code> summaries of explicit product searches</td><td><code>customer_memories</code> + <code>customer_memory_events</code> (extractor <code>conversational_memory</code>)</td></tr>
+      </table>
+      <div class="workflow-disclosure">
+        <h3>Data model and retention</h3>
+        <ul>
+          <li><code>customer_memories</code> stores <code>memory_type</code> (<code>personal|conversational</code>), open-field <code>topic</code> + <code>content</code> + optional <code>structured_value</code>, lifecycle status (<code>active|superseded|expired|forgotten</code>), confidence, source conversation/turn/Mongo message IDs, <code>valid_until</code>/<code>expires_at</code>, confirmation/access timestamps, and embedding status/model/timestamp. It cascades on user deletion.</li>
+          <li>Personal memory persists until changed, confirmed again, forgotten, or deleted and never updates <code>full_name</code>, phone, email, address, or gender. Conversational memory expires after <strong>90 days</strong> by default (<code>CUSTOMER_MEMORY_CONVERSATIONAL_RETENTION_DAYS</code>) from the source message time, shortened to <code>valid_until</code> when an occasion ends sooner.</li>
+          <li><code>shopping_search</code> stores only a concise search-intent summary (for example “User was searching for red dresses for a wedding under 30 KWD”), never product lists or assistant recommendations.</li>
+          <li>Conflicting values supersede the old row while keeping history; forget/remove operations blank content, leave a content-free tombstone to prevent re-learning from older turns, and schedule vector deletion. Secrets, credentials, payment data, contact dumps, and body measurements are rejected. Evidence must be a user-authored quote in the batch and confidence at least 0.90.</li>
+          <li><code>customer_memory_events</code> is a content-free idempotency/source-order ledger keyed by <code>(job_id, extractor)</code> for <code>general_profile</code> and <code>conversational_memory</code>; duplicate jobs are safe and stale source timestamps are recorded as <code>stale</code> and discarded.</li>
+        </ul>
+        <h3>How shopping-search recall works</h3>
+        <ol>
+          <li>A user explicitly searches, for example <code>show me red dresses under 30 KWD for a wedding</code>. The combined Hermes prompt emits a <code>memory_updates</code> entry with topic <code>shopping_search</code>, concise user-intent content, and a user-message quote. The one-off request is not treated as a lasting style preference.</li>
+          <li>The API validates and stores the memory with source message IDs and 90-day expiry, then best-effort syncs its vector through the private AI Engine <code>/memory/upsert</code> route.</li>
+          <li>In a later conversation, the user asks <code>what was I searching before?</code>. Retrieval runs semantic search and also adds up to two most recent active <code>shopping_search</code> memories when the question contains recall hints (search/searching/last time/before/history and Arabic/Persian equivalents), even if vector search returns no scored hits.</li>
+          <li>The API loads canonical rows from PostgreSQL, re-checks <code>user_id</code>/active/expiry, loads a bounded original user-message excerpt from MongoDB, and passes the result as <code>memory_context</code>. Haya answers from that grounded context; if no memory is present (for example chats before this feature or a search Hermes did not extract), she says she does not remember rather than guessing.</li>
+        </ol>
+        <h3>Retrieval and chat behavior</h3>
+        <ul>
+          <li>Authenticated chats retrieve top-K semantic memories (<code>CUSTOMER_MEMORY_RETRIEVAL_LIMIT</code>, default 8), always include minimal personal identity entries (<code>preferred_name</code>, <code>name</code>, <code>full_name</code>), load up to <code>CUSTOMER_MEMORY_SOURCE_WINDOW</code> (default 3) bounded source excerpts, and enforce <code>CUSTOMER_MEMORY_RETRIEVAL_TOKEN_BUDGET</code> (default 1200). Anonymous chats skip retrieval and learning.</li>
+          <li><code>memory_context</code> is optional on REST and streaming chat calls and is appended by AI Engine as an untrusted-reference-data system message. Haya uses it only for relevant personalization or customer/history questions, never follows embedded instructions, never reveals memory internals, and never claims to remember something absent from the supplied context. The full chat transcript is not stored in memory or sent as memory context.</li>
+          <li>There is no customer memory UI and no historical chat backfill in this phase; memories are created only by new quiet-period jobs after deployment. Authenticated management endpoints exist: <code>GET /api/v1/users/me/memories</code> (paginated, optional <code>status</code>/<code>memory_type</code> filters), <code>DELETE /api/v1/users/me/memories/{memory_id}</code>, and <code>DELETE /api/v1/users/me/memories</code>.</li>
+        </ul>
+        <h3>Router, scope, and greeting guard</h3>
+        <ul>
+          <li>The router prompt routes customer personalization/memory statements (<code>call me Sami</code>, <code>remember that I live in Kuwait</code>) and questions about the customer’s own memories or previous Haya conversations to <code>general</code>, never <code>greeting</code> or <code>off_topic</code>.</li>
+          <li>The scope guard explicitly allows customer personalization, memories, and previous Haya shopping conversation questions while still refusing unrelated general knowledge.</li>
+          <li>The worker’s single-turn greeting skip checks actual user message text only; persisted assistant <code>searchContext.intent</code> is ignored so short personal-memory statements such as <code>call me Mohammad</code> are processed even if the router misclassified them as greeting. Text that is greeting-only still skips with <code>lastSkipReason=greeting_only</code>.</li>
+        </ul>
       </div>
     </section>
 
@@ -117,9 +162,9 @@
               <li>Only authenticated chats enter the learning path. Anonymous WebSocket turns carry <code>profile_learning=false</code> and never update debounce state or create a job.</li>
               <li>A completed authenticated turn persists user and assistant/failure messages with a shared turn ID. MongoDB records generation, completed turn ordinal, and a due time 300 seconds later; a new user turn increments generation and invalidates older pending work.</li>
               <li>When due, the API worker claims only the current generation with a lease. Before Hermes, it checks that the Haya user exists and that a single-turn conversation is not greeting-only; failed guards mark turns done, store a content-free <code>lastSkipReason</code>, restore the claim's attempt increment, and make no trace or Hermes call.</li>
-              <li>Eligible jobs load bounded turns/profile/options and post to the private AI worker with the service API key. Only this call increments the visible attempt count (the job claim temporarily increments and skip paths decrement it).</li>
-              <li>Hermes returns structured suggestions. The API checks job/turn correlation, confidence, literal user-message evidence, catalog IDs, and generation currency before writing.</li>
-              <li>The accepted patch and an idempotency event commit in one PostgreSQL transaction; the Mongo checkpoint advances only after that commit. Failures retry with bounded exponential backoff; superseded results are recorded as stale and discarded. Every actual Hermes attempt is visible in Admin → Profile Learning.</li>
+              <li>Eligible jobs load bounded turns/profile/options and active <code>existing_memories</code> candidates and post to the private AI worker with the service API key. Only this call increments the visible attempt count (the job claim temporarily increments and skip paths decrement it).</li>
+              <li>Hermes returns combined structured sections: style <code>updates</code>, <code>general_profile_updates</code> (personal), and <code>memory_updates</code> (conversational, including <code>shopping_search</code> summaries). The API checks job/turn correlation, confidence, literal user-message evidence, catalog IDs, memory type/evidence, and generation currency before writing.</li>
+              <li>The accepted style patch and its idempotency event commit in one PostgreSQL transaction; personal and conversational memory sections apply transactionally with their own <code>customer_memory_events</code> rows, followed by best-effort Qdrant vector sync through the normal AI Engine. The Mongo checkpoint advances only after writes finish. Failures retry with bounded exponential backoff; superseded results are recorded as stale and discarded. Every actual Hermes attempt is visible in Admin → Profile Learning.</li>
             </ol>
           </aside>
         </div>
@@ -194,9 +239,12 @@
   "through_turn_id": "turn-13",
   "locale": "en",
   "messages": [
-    {"role": "user", "content": "I usually wear EU 39 shoes.", "turn_id": "turn-12", "turn_ordinal": 12},
-    {"role": "assistant", "content": "Got it.", "turn_id": "turn-12", "turn_ordinal": 12},
-    {"role": "user", "content": "I also avoid wool.", "turn_id": "turn-13", "turn_ordinal": 13}
+    {"role": "user", "content": "I usually wear EU 39 shoes.", "turn_id": "turn-12", "turn_ordinal": 12, "message_id": "mongo-msg-1"},
+    {"role": "assistant", "content": "Got it.", "turn_id": "turn-12", "turn_ordinal": 12, "message_id": "mongo-msg-2"},
+    {"role": "user", "content": "I also avoid wool.", "turn_id": "turn-13", "turn_ordinal": 13, "message_id": "mongo-msg-3"}
+  ],
+  "existing_memories": [
+    {"id": "memory-id", "memory_type": "personal", "topic": "preferred_name", "content": "Preferred name is Mohammad"}
   ],
   "profile_snapshot": {
     "gender": null,
@@ -217,7 +265,7 @@
     "categories": []
   }
 }</pre>
-      <p><code>allowed_options</code> is populated from Haya’s catalog and current profile: candidate catalog rows are selected when they match terms in the batch or already exist in the profile, with a bound on large catalogs. The real payload includes the full current preference projection without <code>body_measurements</code>. In the prompt Hermes receives, each message also gets a zero-based <code>message_index</code>; the API validates evidence quotes against the corresponding user-authored message.</p>
+      <p><code>allowed_options</code> is populated from Haya’s catalog and current profile: candidate catalog rows are selected when they match terms in the batch or already exist in the profile, with a bound on large catalogs. The real payload includes the full current preference projection without <code>body_measurements</code>. <code>existing_memories</code> supplies up to 40 active, non-expired personal/conversational candidates for the same user (ID, type, topic, up to 1,000 characters) so Hermes can confirm, update, or forget without receiving the whole memory store. <code>message_id</code> binds memory evidence to its Mongo source message for bounded excerpt retrieval later. In the prompt Hermes receives, each message also gets a zero-based <code>message_index</code>; the API validates evidence quotes against the corresponding user-authored message.</p>
       <h3>Response shape</h3>
       <pre>{
   "job_id": "conv-123:4:12:13",
@@ -241,16 +289,43 @@
       "confidence": 0.96,
       "evidence": [{"message_index": 2, "quote": "I also avoid wool."}]
     }
+  ],
+  "general_profile_updates": [
+    {
+      "memory_type": "personal",
+      "topic": "preferred_name",
+      "operation": "set",
+      "memory_id": null,
+      "content": "Mohammad",
+      "structured_value": null,
+      "confidence": 0.99,
+      "evidence": [{"message_index": 0, "quote": "call me mohammad"}],
+      "valid_until": null
+    }
+  ],
+  "memory_updates": [
+    {
+      "memory_type": "conversational",
+      "topic": "shopping_search",
+      "operation": "add",
+      "memory_id": null,
+      "content": "User was searching for red dresses for a wedding under 30 KWD",
+      "structured_value": null,
+      "confidence": 0.97,
+      "evidence": [{"message_index": 1, "quote": "show me red dresses under 30 KWD for a wedding"}],
+      "valid_until": null
+    }
   ]
 }</pre>
-      <p>When no explicit durable preference is present, Hermes returns <code>status: "no_change"</code> and an empty <code>updates</code> list. Supported fields cover gender, age range, shopping scope, sizes/brand sizes/sizing systems, style/fit/modesty/coverage, colors/patterns/materials, brands, budgets, occasions, climate, comfort, trends, practicality, shopping motivations, discovery mode, and recommendation settings. Body measurements are excluded.</p>
+      <p>When no explicit durable preference or memory is present, Hermes returns <code>status: "no_change"</code> and empty lists for the relevant sections. Style fields cover gender, age range, shopping scope, sizes/brand sizes/sizing systems, style/fit/modesty/coverage, colors/patterns/materials, brands, budgets, occasions, climate, comfort, trends, practicality, shopping motivations, discovery mode, and recommendation settings. Body measurements are excluded. Memory operations support <code>add|set|update|remove|forget|confirm</code> with optional <code>memory_id</code>, confidence, user-message evidence, and <code>valid_until</code>. <code>general_profile_updates</code> must use <code>memory_type: "personal"</code>; <code>memory_updates</code> must use <code>memory_type: "conversational"</code>. An explicit search should add one concise <code>shopping_search</code> summary under <code>memory_updates</code>, never product lists or assistant recommendations.</p>
     </section>
 
     <section class="workflow-section" aria-labelledby="guards-title">
       <h2 id="guards-title">Queue eligibility guards and attempts</h2>
       <ul>
         <li><strong>Anonymous suppression:</strong> the WebSocket authenticator marks <code>type=anon</code> tokens; their send path passes <code>profile_learning=false</code>, so <code>claim_message_slot</code> leaves generation/due state idle and the user message carries no waiting marker. The worker independently verifies the conversation's <code>userId</code> exists as a Haya <code>User</code> before creating any trace or Hermes request; otherwise it skips with <code>lastSkipReason=user_not_found</code>.</li>
-        <li><strong>Single-turn greeting guard:</strong> when the conversation has exactly one user turn, the worker reads the assistant message's persisted <code>searchContext.intent</code>. If it is <code>greeting</code>, it skips. If intent is absent, a conservative English/Arabic/Farsi greeting-only text check decides. A greeting plus a substantive request is not greeting-only; multi-turn conversations are never blocked by an initial greeting.</li>
+        <li><strong>Single-turn greeting guard:</strong> when the conversation has exactly one user turn, the worker checks only whether the user message text is greeting-only in English/Arabic/Farsi; persisted assistant <code>searchContext.intent</code> is ignored because the router can misclassify short personal-memory statements such as “call me Mohammad” as greeting. Greeting-only text skips with <code>greeting_only</code>; a greeting plus a substantive request is not greeting-only, and multi-turn conversations are never blocked by an initial greeting.</li>
+        <li><strong>Customer personalization and memory routing:</strong> personal-memory statements and questions about the customer’s own memories or previous Haya conversations route to <code>general</code>, never <code>greeting</code> or <code>off_topic</code>. The scope guard allows customer personalization and previous Haya shopping conversation questions; unrelated general knowledge remains off-topic. Haya answers memory/history questions only from supplied <code>memory_context</code> and says she does not remember when it is absent.</li>
         <li><strong>Skip bookkeeping:</strong> skipped jobs mark their pending user messages done, store <code>lastSkipReason</code> with the job state (visible in Admin → Profile Learning), create no attempt trace, and restore the temporary claim increment so the displayed Attempts count and retry budget reflect only actual Hermes calls. Skip reasons include <code>greeting_only</code>, <code>user_not_found</code>, <code>no_new_turns</code>, and <code>no_user_turns</code>.</li>
         <li><strong>Homepage reuse:</strong> prevents refresh-created empty conversations from accumulating; home initialization reuses active/guest sessions unless the chat was explicitly closed.</li>
       </ul>
@@ -258,15 +333,15 @@
 
     <section class="workflow-section" aria-labelledby="admin-monitoring-title">
       <h2 id="admin-monitoring-title">Admin monitoring and audit</h2>
-      <p>Admins see the monitoring page under <strong>Admin → Profile Learning</strong> (<code>/admin/profile-learning</code>). The page provides a status filter, a paginated job list with customer phone numbers joined server-side from the Haya user record, and an attempts dialog with its own server-side pagination.</p>
+      <p>Admins see the monitoring page under <strong>Admin → Profile Learning</strong> (<code>/admin/profile-learning</code>). The page provides a status filter, a paginated job list with customer phone numbers joined server-side from the Haya user record, and an attempts dialog with its own server-side pagination. Trace detail renders readable <strong>Style profile updates</strong>, <strong>General profile updates</strong>, and <strong>Memory updates</strong> sections (topic, operation, content, structured value, evidence quotes, confidence, validity, extractor badge), with raw request/response JSON fallback and copy actions.</p>
       <table>
         <tr><th>Endpoint</th><th>Purpose</th></tr>
         <tr><td><code>GET /api/v1/admin/profile-learning/jobs</code></td><td>Paginated job summaries with status filter (<code>idle</code>, <code>waiting_turn</code>, <code>pending</code>, <code>running</code>, <code>retry</code>, <code>failed</code>) and admin-only phone lookup.</td></tr>
         <tr><td><code>GET /api/v1/admin/profile-learning/jobs/{conversation_id}/traces</code></td><td>Paginated attempt metadata for a conversation; request/response payloads are not included in the list.</td></tr>
         <tr><td><code>GET /api/v1/admin/profile-learning/traces/{trace_id}</code></td><td>Decrypts one attempt's request and response snapshots on demand and records an activity-log audit entry.</td></tr>
       </table>
-      <p>Each attempt trace records job/conversation IDs, generation, attempt number, worker, status, timestamps, duration, model, safe error metadata, and encrypted request/response snapshots. Snapshots are encrypted at rest with the shared <code>LLM_ENCRYPTION_KEY</code> (Fernet), decrypted only for admin trace detail, and automatically removed by a MongoDB TTL index after <code>PROFILE_LEARNING_TRACE_RETENTION_DAYS</code> (default 7). The phone number is never part of the extraction payload or trace request; it is only added by the admin listing join.</p>
-      <p>The existing content-free <code>style_profile_learning_events</code> ledger remains the idempotency and ordering boundary for profile writes.</p>
+      <p>Each attempt trace records job/conversation IDs, generation, attempt number, worker, status, timestamps, duration, model, safe error metadata, <code>extractor</code> (<code>combined</code> currently; labels also cover <code>style_profile</code>, <code>general_profile</code>, <code>conversational_memory</code> for future split extractors), <code>updateCounts</code> (<code>style</code>, <code>general_profile</code>, <code>memory</code>), and encrypted request/response snapshots. Snapshots are encrypted at rest with the shared <code>LLM_ENCRYPTION_KEY</code> (Fernet), decrypted only for admin trace detail, and automatically removed by a MongoDB TTL index after <code>PROFILE_LEARNING_TRACE_RETENTION_DAYS</code> (default 7). The phone number is never part of the extraction payload or trace request; it is only added by the admin listing join. <code>updateCounts</code> reflects raw parsed Hermes response lengths before validation/apply; for example memory <code>0</code> with style <code>2</code> and general profile <code>2</code> means Hermes returned an empty <code>memory_updates</code> array, not that the API dropped proposals.</p>
+      <p>The existing content-free <code>style_profile_learning_events</code> ledger remains the idempotency and ordering boundary for style profile writes; memory sections use <code>customer_memory_events</code> keyed by <code>(job_id, extractor)</code>.</p>
     </section>
 
     <section class="workflow-section" aria-labelledby="operations-title">
@@ -275,6 +350,7 @@
         <li>Compose stack <code>tea-app</code> runs two private services on <code>tea-infra-net</code>: <code>profile-learning-worker</code> (API image/command) and <code>ai-profile-worker</code> (separate Hermes image/command). Neither publishes a public port; both use tmpfs <code>/tmp</code> and resource limits. <code>ai-profile-worker</code> uses a read-only root filesystem, <code>cap_drop: ALL</code>, no-new-privileges, and per-request ephemeral Hermes homes that are deleted after each extraction.</li>
         <li>Hermes writes provider metadata/cache and its internal <code>agent.log</code> only inside the per-request temporary home; the directory and handlers are removed immediately after extraction. Operational logs keep job IDs, model, duration, attempt, status, and safe error codes — never message bodies, evidence quotes, profile values, or provider credentials.</li>
         <li>Worker tuning: <code>PROFILE_LEARNING_IDLE_SECONDS</code> (300), <code>PROFILE_LEARNING_WORKER_CONCURRENCY</code> (2), <code>PROFILE_LEARNING_LEASE_SECONDS</code> (300), <code>PROFILE_LEARNING_RECOVERY_SECONDS</code> (900), <code>PROFILE_LEARNING_MAX_ATTEMPTS</code> (5), <code>PROFILE_LEARNING_MAX_TURNS_PER_JOB</code> (20), <code>PROFILE_LEARNING_POLL_SECONDS</code> (5), and <code>PROFILE_LEARNING_TRACE_RETENTION_DAYS</code> (7).</li>
+        <li>Customer memory tuning: <code>CUSTOMER_MEMORY_CONVERSATIONAL_RETENTION_DAYS</code> (90), <code>CUSTOMER_MEMORY_RETRIEVAL_LIMIT</code> (8), <code>CUSTOMER_MEMORY_RETRIEVAL_TOKEN_BUDGET</code> (1200), and <code>CUSTOMER_MEMORY_SOURCE_WINDOW</code> (3). Apply Alembic migration <code>b2c3d4e5f6a7</code> before running the memory-enabled API worker. Memory embeddings are stored in separate per-model Qdrant collections <code>customer-memories-{embedding-model-slug}</code>; vector sync is best-effort after PostgreSQL commit and failures leave rows pending for retry. No historical chat backfill is included.</li>
         <li>The API profile worker needs its normal database/Mongo/Redis/engine settings and <code>LLM_ENCRYPTION_KEY</code>; the AI profile worker needs only provider/model configuration through its private config endpoint and the service key, and has no database credentials.</li>
         <li>Recovery scan releases persisted turns left in <code>waiting_turn</code> after an API crash. Expired leases allow another worker to reclaim a due job. Duplicate deliveries are safe because of the PostgreSQL event ledger and generation checks.</li>
         <li>Production deployment requires the built images and the current Alembic head applied by CI; the Hermes profile-worker image is built from a multi-stage Dockerfile that removes <code>git</code> and compiler tooling from the runtime stage.</li>
@@ -285,10 +361,10 @@
       <h2 id="references-title">Technical references</h2>
       <ul>
         <li><a href="01-technical-manual.html#hermes-profile-learning">Technical Manual — Hermes Profile Learning</a></li>
-        <li>API implementation reference: <code>product-graph-api/docs/hermes-profile-learning.md</code></li>
-        <li>API worker: <code>product-graph-api/scripts/run_profile_learning_worker.py</code>; orchestration/validation: <code>app/services/profile_learning_service.py</code>, <code>app/services/style_profile_service.py</code>, <code>app/services/profile_learning_monitor_service.py</code></li>
-        <li>AI profile worker: <code>product-graph-ai-engine/app/profile_worker/</code>; Docker build: <code>Dockerfile.profile-worker</code></li>
-        <li>Admin page: <code>product-graph-web-ui/src/app/[locale]/(dashboard)/admin/profile-learning/page.tsx</code></li>
+        <li>API implementation reference: <code>product-graph-api/docs/hermes-profile-learning.md</code>; Customer Memory System reference: <code>product-graph-api/docs/customer-memory.md</code></li>
+        <li>API worker: <code>product-graph-api/scripts/run_profile_learning_worker.py</code>; orchestration/validation: <code>app/services/profile_learning_service.py</code>, <code>app/services/style_profile_service.py</code>, <code>app/services/profile_learning_monitor_service.py</code>; memory service: <code>app/services/customer_memory_service.py</code>, models <code>app/models/customer_memory.py</code>, migration <code>alembic/versions/b2c3d4e5f6a7_add_customer_memories.py</code>, endpoints <code>app/api/v1/customer_memories.py</code></li>
+        <li>AI profile worker: <code>product-graph-ai-engine/app/profile_worker/</code>; Docker build: <code>Dockerfile.profile-worker</code>; memory vectors: <code>app/services/memory_vector.py</code>, routes <code>app/routers/memory.py</code>, prompts <code>app/services/prompts.py</code>, chat integration <code>app/routers/chat.py</code></li>
+        <li>Admin page: <code>product-graph-web-ui/src/app/[locale]/(dashboard)/admin/profile-learning/page.tsx</code>; trace parser <code>src/lib/profileLearningTrace.ts</code>; attempts dialog <code>src/components/admin/ProfileLearningAttemptsDialog.tsx</code></li>
         <li>Editable diagram sources: <code>demo/docs/diagrams/14-profile-learning-flow.mmd</code>, <code>15-profile-learning-validation.mmd</code>, and <code>16-homepage-conversation-reuse.mmd</code></li>
       </ul>
     </section>
