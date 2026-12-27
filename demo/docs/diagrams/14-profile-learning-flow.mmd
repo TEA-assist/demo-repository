@@ -2,7 +2,7 @@ flowchart TB
     Shopper[Shopper sends chat message] --> Auth{Authenticated session?}
     Auth -->|No| Anonymous[Anonymous chat stays out of profileLearning; no job queued]
     Auth -->|Yes| Persist[API persists user and assistant or failed message with shared turn ID]
-    Persist --> Quiet[Mongo profileLearning records a 300 second quiet deadline]
+    Persist --> Quiet[Mongo profileLearning records a 30 second quiet deadline]
     Quiet --> NewTurn{New user turn before deadline?}
     NewTurn -->|Yes| Supersede[Increment generation and supersede older pending work]
     Supersede --> Quiet

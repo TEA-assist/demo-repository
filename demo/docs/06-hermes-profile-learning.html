@@ -24,10 +24,10 @@
       <div>
         <p class="workflow-kicker">Personalization · Asynchronous Hermes extraction</p>
         <h1>Hermes Profile Learning</h1>
-        <p class="workflow-summary">After an authenticated chat has been quiet for five minutes, a background API worker asks a private Hermes profile worker for explicit, durable fashion-preference suggestions plus concise personal and conversational memory summaries (including shopping searches). The API validates accepted changes and stores style-profile changes, personal memories, and conversational memories; Hermes never touches the database.</p>
+        <p class="workflow-summary">After an authenticated chat has been quiet for 30 seconds, a background API worker asks a private Hermes profile worker for explicit, durable fashion-preference suggestions plus concise personal and conversational memory summaries (including shopping searches). The API validates accepted changes and stores style-profile changes, personal memories, and conversational memories; Hermes never touches the database.</p>
       </div>
       <dl class="workflow-facts">
-        <div><dt>Quiet period</dt><dd>300 seconds after a completed authenticated turn</dd></div>
+        <div><dt>Quiet period</dt><dd>30 seconds after a completed authenticated turn</dd></div>
         <div><dt>Private workers</dt><dd><code>profile-learning-worker</code> + <code>ai-profile-worker</code></dd></div>
         <div><dt>Trace retention</dt><dd>Encrypted request/response snapshots deleted after 7 days</dd></div>
         <div><dt>Evidence confidence</dt><dd>Stored suggestions require at least 0.90 confidence and a user-message quote</dd></div>
@@ -52,7 +52,7 @@
       <h2 id="architecture-title">Service boundaries</h2>
       <table>
         <tr><th>Component</th><th>Responsibility</th></tr>
-        <tr><td><code>product-graph-api</code> / chat API</td><td>Owns customer identity, conversation ownership, MongoDB chat persistence, turn IDs/ordinals, the five-minute debounce, PostgreSQL style-profile and customer-memory writes, and memory-context retrieval for authenticated chat.</td></tr>
+        <tr><td><code>product-graph-api</code> / chat API</td><td>Owns customer identity, conversation ownership, MongoDB chat persistence, turn IDs/ordinals, the 30-second debounce, PostgreSQL style-profile and customer-memory writes, and memory-context retrieval for authenticated chat.</td></tr>
         <tr><td><code>profile-learning-worker</code></td><td>API-repo background worker. Claims due jobs with leases, loads bounded conversation/profile/catalog context and active memory candidates, calls the private AI worker, validates the combined response, applies style and memory sections transactionally with per-section events, syncs memory vectors through the normal AI Engine, and checkpoints MongoDB. It makes no model calls and does not run Hermes.</td></tr>
         <tr><td><code>ai-profile-worker</code></td><td>AI Engine-repo private HTTP service with no database connections. It creates a fresh Hermes <code>AIAgent</code> for each extraction with tools, session memory, persistence, and trajectory saving disabled, and returns style, general-profile, and conversational-memory sections. It exposes only private endpoints such as <code>POST /profile/extract</code>, <code>/ready</code>, and <code>/health</code>.</td></tr>
         <tr><td>Hermes Agent runtime</td><td>Runs inside the private AI profile worker through its programmatic <code>AIAgent</code> API. Its model call uses the communication model configured in Haya Admin → Settings → LLM. It is text-only: no embeddings, Qdrant search, tools, or Hermes session memory are used; Haya customer memory is API-owned, not Hermes session state.</td></tr>
@@ -143,7 +143,7 @@
           <div>
             <p class="workflow-card__eyebrow">01. End-to-end flow</p>
             <h3>Asynchronous profile-learning flow</h3>
-            <p class="workflow-card__description">Completed authenticated turns debounce for five minutes, then a leased job is processed by the API worker, private Hermes worker, and PostgreSQL merge. New turns advance the generation so stale results cannot overwrite newer statements.</p>
+            <p class="workflow-card__description">Completed authenticated turns debounce for 30 seconds, then a leased job is processed by the API worker, private Hermes worker, and PostgreSQL merge. New turns advance the generation so stale results cannot overwrite newer statements.</p>
           </div>
           <span class="status-badge status-implemented">Implemented</span>
         </div>
@@ -160,7 +160,7 @@
             <h4>Operating sequence</h4>
             <ol>
               <li>Only authenticated chats enter the learning path. Anonymous WebSocket turns carry <code>profile_learning=false</code> and never update debounce state or create a job.</li>
-              <li>A completed authenticated turn persists user and assistant/failure messages with a shared turn ID. MongoDB records generation, completed turn ordinal, and a due time 300 seconds later; a new user turn increments generation and invalidates older pending work.</li>
+              <li>A completed authenticated turn persists user and assistant/failure messages with a shared turn ID. MongoDB records generation, completed turn ordinal, and a due time 30 seconds later; a new user turn increments generation and invalidates older pending work.</li>
               <li>When due, the API worker claims only the current generation with a lease. Before Hermes, it checks that the Haya user exists and that a single-turn conversation is not greeting-only; failed guards mark turns done, store a content-free <code>lastSkipReason</code>, restore the claim's attempt increment, and make no trace or Hermes call.</li>
               <li>Eligible jobs load bounded turns/profile/options and active <code>existing_memories</code> candidates and post to the private AI worker with the service API key. Only this call increments the visible attempt count (the job claim temporarily increments and skip paths decrement it).</li>
               <li>Hermes returns combined structured sections: style <code>updates</code>, <code>general_profile_updates</code> (personal), and <code>memory_updates</code> (conversational, including <code>shopping_search</code> summaries). The API checks job/turn correlation, confidence, literal user-message evidence, catalog IDs, memory type/evidence, and generation currency before writing.</li>
@@ -349,7 +349,8 @@
       <ul>
         <li>Compose stack <code>tea-app</code> runs two private services on <code>tea-infra-net</code>: <code>profile-learning-worker</code> (API image/command) and <code>ai-profile-worker</code> (separate Hermes image/command). Neither publishes a public port; both use tmpfs <code>/tmp</code> and resource limits. <code>ai-profile-worker</code> uses a read-only root filesystem, <code>cap_drop: ALL</code>, no-new-privileges, and per-request ephemeral Hermes homes that are deleted after each extraction.</li>
         <li>Hermes writes provider metadata/cache and its internal <code>agent.log</code> only inside the per-request temporary home; the directory and handlers are removed immediately after extraction. Operational logs keep job IDs, model, duration, attempt, status, and safe error codes — never message bodies, evidence quotes, profile values, or provider credentials.</li>
-        <li>Worker tuning: <code>PROFILE_LEARNING_IDLE_SECONDS</code> (300), <code>PROFILE_LEARNING_WORKER_CONCURRENCY</code> (2), <code>PROFILE_LEARNING_LEASE_SECONDS</code> (300), <code>PROFILE_LEARNING_RECOVERY_SECONDS</code> (900), <code>PROFILE_LEARNING_MAX_ATTEMPTS</code> (5), <code>PROFILE_LEARNING_MAX_TURNS_PER_JOB</code> (20), <code>PROFILE_LEARNING_POLL_SECONDS</code> (5), and <code>PROFILE_LEARNING_TRACE_RETENTION_DAYS</code> (7).</li>
+        <li>Worker tuning: <code>PROFILE_LEARNING_IDLE_SECONDS</code> (30), <code>PROFILE_LEARNING_WORKER_CONCURRENCY</code> (2), <code>PROFILE_LEARNING_LEASE_SECONDS</code> (300), <code>PROFILE_LEARNING_RECOVERY_SECONDS</code> (900), <code>PROFILE_LEARNING_MAX_ATTEMPTS</code> (5), <code>PROFILE_LEARNING_MAX_TURNS_PER_JOB</code> (20), <code>PROFILE_LEARNING_POLL_SECONDS</code> (5), and <code>PROFILE_LEARNING_TRACE_RETENTION_DAYS</code> (7).</li>
+        <li>Effective extraction delay is usually 30–45 seconds after the last turn because the worker polls every 5 seconds and Hermes adds model latency. Short pauses now trigger more frequent smaller extraction jobs; generation checks discard stale results, but active conversations may consume more Hermes calls.</li>
         <li>Customer memory tuning: <code>CUSTOMER_MEMORY_CONVERSATIONAL_RETENTION_DAYS</code> (90), <code>CUSTOMER_MEMORY_RETRIEVAL_LIMIT</code> (8), <code>CUSTOMER_MEMORY_RETRIEVAL_TOKEN_BUDGET</code> (1200), and <code>CUSTOMER_MEMORY_SOURCE_WINDOW</code> (3). Apply Alembic migration <code>b2c3d4e5f6a7</code> before running the memory-enabled API worker. Memory embeddings are stored in separate per-model Qdrant collections <code>customer-memories-{embedding-model-slug}</code>; vector sync is best-effort after PostgreSQL commit and failures leave rows pending for retry. No historical chat backfill is included.</li>
         <li>The API profile worker needs its normal database/Mongo/Redis/engine settings and <code>LLM_ENCRYPTION_KEY</code>; the AI profile worker needs only provider/model configuration through its private config endpoint and the service key, and has no database credentials.</li>
         <li>Recovery scan releases persisted turns left in <code>waiting_turn</code> after an API crash. Expired leases allow another worker to reclaim a due job. Duplicate deliveries are safe because of the PostgreSQL event ledger and generation checks.</li>
