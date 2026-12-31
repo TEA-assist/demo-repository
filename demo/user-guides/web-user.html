@@ -1,13 +1,14 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>User Guide — Shopper (Web) — TEA</title><link rel="stylesheet" href="../assets/style.css"></head><body>
 <p class="nav"><a href="../../index.html">Portal</a> · User Guides — Shopper (Web) · <a href="../docs/00-full-documentation.html">Full doc</a></p>
 <h1>Shopper Guide (Web) — <code>talktohaya.com</code></h1>
-<p>No account needed to start. The public home is outside the auth guard: hero + anonymous AI chat + random-products slider + about page. Login (phone OTP or Google) unlocks favorites and profile.</p>
+<p>No account needed to start. The public home is outside the auth guard: hero + a compact chat starter + random-products slider + about page. Submitting the starter creates a conversation and opens <code>/[locale]/chat/[conversationId]</code> as a full page. Login (phone OTP or Google) unlocks favorites and profile.</p>
 
 <h2>1. Anonymous browsing (no login)</h2>
 <ol>
 <li>Open <code>https://talktohaya.com/ar</code> (or <code>/en</code>).</li>
-<li>See the <strong>hero</strong>, then the <strong>chat box</strong> (<code>AnonymousChatBox</code>): collapsed composer → tap to expand → full-screen Sheet (back button closes via <code>useCloseOnBack</code>).</li>
-<li>Type naturally — <code>black evening dress</code>, <code>gold ring</code>, <code>حذاء رياضي</code>. The assistant streams text + <strong>product cards</strong>. Session is ephemeral (10-min WS-only token, no account).</li>
+<li>See the <strong>hero</strong> and compact <strong>chat starter</strong> (<code>AnonymousChatBox</code>).</li>
+<li>Type naturally — <code>black evening dress</code>, <code>gold ring</code>, <code>حذاء رياضي</code> — and submit. The full-page chat opens with a fixed Haya header, internal message scrolling, and a docked composer.</li>
+<li>The assistant streams text + <strong>product cards</strong> with consistent square image frames. Guest sessions use a 10-minute WebSocket-only token; no account is created. Production public chats do not expose LLM debug payloads.</li>
 <li>Browse the <strong>Random Products slider</strong> (<code>RandomProductsSection</code>: Swiper 1→3→5 columns by breakpoint, autoplay pauses when tab hidden). Click any card → <code>ProductViewDialog</code> fetches full detail.</li>
 <li>Visit <code>/about</code> for the store story.</li>
 </ol>
@@ -21,7 +22,7 @@
 
 <h2>3. Shopping with AI chat</h2>
 <ol>
-<li>From the home Sheet (or <code>/[locale]/admin/product-search</code> if staff), type what you want in your own words.</li>
+<li>From <code>/[locale]/chat/[conversationId]</code> (or <code>/[locale]/admin/product-search</code> if staff), type what you want in your own words.</li>
 <li>Streaming shows <code>text_chunk</code> + <code>product_cards</code>. Cards open the full view (<code>ProductGrid</code> 2→4 columns, theme-aware).</li>
 <li>Tap a <strong>similar-product chip</strong> to fire a <code>similar_request</code> turn ("find more like this").</li>
 <li>Tap the <strong>heart</strong> on any product to favorite it (login required).</li>

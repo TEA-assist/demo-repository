@@ -43,7 +43,7 @@
         <p>Profile learning turns clear, lasting statements in authenticated customer chats into the existing style-profile preferences (sizes, fit, colors, materials, brands, budgets, occasions, and related fields). It batches completed turns during a quiet period so normal chat responses are never slowed down or blocked by extraction.</p>
         <p><strong>Customer Memory System extension:</strong> the same quiet-period Hermes job also returns <code>general_profile_updates</code> (personal facts such as preferred name, likes, and personal context) and <code>memory_updates</code> (conversational occasions, events, decisions, prior discussion summaries, and concise <code>shopping_search</code> summaries of explicit product searches). Personal memories never modify <code>users</code> account fields and persist until changed, forgotten, or deleted; conversational memories expire after 90 days by default, or earlier at <code>valid_until</code>. Authenticated chats retrieve relevant memories as bounded <code>memory_context</code>; when a customer asks “what was I searching before?”, Haya answers from the stored <code>shopping_search</code> summary and original-message excerpt, or honestly says she does not remember if none exists.</p>
         <p>Anonymous chat sessions do not create jobs. A guest WebSocket turn is persisted with profile learning disabled, and the API worker also checks that the conversation's Haya user exists before calling Hermes. A conversation with exactly one user turn is skipped only when the user text is greeting-only; substantive one-turn conversations (including personal-memory statements such as “call me Mohammad”) and multi-turn conversations remain eligible. Product cards, assistant recommendations, clicks, purchases, and temporary requests are not evidence for lasting style preferences; explicit product searches still create a concise search-intent memory. Body measurements are never extracted or inferred. Hermes must ignore preferences about other people unless the customer states a lasting personal habit, and the API applies explicit-request precedence in later chat.</p>
-        <p>On the public home page, refreshing no longer creates a new conversation each time: signed-in users reuse their active Haya conversation, and guests reuse a valid short-lived anonymous session stored for the tab. Explicitly closing the chat clears that session and starts fresh next time.</p>
+        <p>The public home page does not create empty conversations on mount or refresh. Profile learning begins only after an eligible authenticated user turn; anonymous conversations never queue for Hermes.</p>
         <p><strong>Status:</strong> style profile learning, encrypted admin monitoring, and the Customer Memory System are implemented and verified in the local dev stack (dev DB migrated to <code>b2c3d4e5f6a7</code>; API + profile-learning worker + Hermes profile worker healthy). Production image build, Swarm deployment, and the production migration still require CI verification.</p>
       </div>
     </section>
@@ -77,11 +77,11 @@
       </div>
     </section>
 
-    <section class="workflow-section" aria-labelledby="homepage-reuse-title">
+    <section class="workflow-section" aria-labelledby="home-chat-title">
       <div class="workflow-disclosure">
-        <h2 id="homepage-reuse-title">Homepage refresh and session reuse</h2>
-        <p>The homepage initially creates an empty conversation on mount. The fix distinguishes an ordinary refresh from an explicit close: signed-in mounts call <code>POST /api/v1/chats</code> with <code>create_new=false</code> so the API returns an existing active conversation (or creates one only if none exists), and saved history is merged. Guest mounts read a session entry from <code>sessionStorage</code> keyed to the current locale and check the JWT expiry; a valid token/conversation pair is reused, while a missing/expired entry calls <code>POST /api/v1/chat/anonymous-session</code> and stores the new session. Explicitly closing the chat clears the stored guest session and forces a fresh conversation/session on the next open; locale or auth-owner changes also start fresh.</p>
-        <p>Because anonymous chats never set profile-learning debounce state, and signed-in empty/abandoned conversations do not accumulate on refresh, this avoids extra jobs and Hermes calls without changing the chat UX.</p>
+        <h2 id="home-chat-title">Home chat submission and route handoff</h2>
+        <p>The home page renders a compact starter and creates no conversation on mount or refresh. On submission, signed-in visitors call <code>POST /api/v1/chats</code> with <code>create_new=true</code> and the selected style-profile setting; guests call <code>POST /api/v1/chat/anonymous-session</code> for a 10-minute WebSocket-only token. The starter stores the locale, conversation ID, initial prompt, style setting, and guest expiry in a conversation-scoped <code>sessionStorage</code> handoff, then opens <code>/[locale]/chat/[conversationId]</code>. The route restores that handoff and sends the initial prompt once the WebSocket is ready. Each new home submission creates a fresh conversation; the signed-in style-profile toggle persists per user in local storage.</p>
+        <p>Because the home page does not create empty conversations, profile-learning jobs can only follow actual authenticated chat turns. Anonymous conversations still never queue for profile learning.</p>
       </div>
     </section>
 
@@ -131,7 +131,7 @@
       <ol class="workflow-toc">
         <li><a href="#profile-learning-flow">01. End-to-end asynchronous learning flow with eligibility guards</a></li>
         <li><a href="#profile-learning-validation">02. Response validation and invalid-option handling</a></li>
-        <li><a href="#homepage-conversation-reuse">03. Homepage conversation reuse on refresh and explicit close</a></li>
+        <li><a href="#home-chat-submission">03. Home chat submission and route handoff</a></li>
       </ol>
     </section>
 
@@ -198,31 +198,31 @@
         <p class="workflow-pager"><a href="#profile-learning-flow">Previous: end-to-end flow</a><a href="#admin-monitoring-title">Next: admin monitoring</a></p>
       </article>
 
-      <article class="workflow-card" id="homepage-conversation-reuse" data-diagram="diagrams/16-homepage-conversation-reuse.mmd">
+      <article class="workflow-card" id="home-chat-submission" data-diagram="diagrams/16-home-chat-submission.mmd">
         <div class="workflow-card__header">
           <div>
-            <p class="workflow-card__eyebrow">03. Homepage lifecycle</p>
-            <h3>Homepage conversation reuse</h3>
-            <p class="workflow-card__description">Refreshing the home page now reuses the active signed-in conversation or a valid anonymous tab session; only an explicit close clears state and starts fresh.</p>
+            <p class="workflow-card__eyebrow">03. Home chat lifecycle</p>
+            <h3>Submit-to-chat route handoff</h3>
+            <p class="workflow-card__description">No conversation is created on home load. Submitting creates a signed-in or anonymous conversation, stores the one-time handoff, and opens the full-page chat route.</p>
           </div>
           <span class="status-badge status-implemented">Implemented</span>
         </div>
         <div class="workflow-card__body">
           <div class="diagram-panel">
-            <div class="diagram-toolbar" aria-label="Homepage conversation reuse controls">
+            <div class="diagram-toolbar" aria-label="Home chat submission controls">
               <button type="button" data-action="zoom-in">Zoom in</button><button type="button" data-action="zoom-out">Zoom out</button><button type="button" data-action="reset">Reset view</button><button type="button" data-action="fullscreen">Fullscreen</button><button type="button" data-action="copy-source">Copy source</button><button type="button" data-action="download-source">Download .mmd</button><button type="button" data-action="download-svg">Download SVG</button>
             </div>
             <div class="diagram-viewport" data-render-target tabindex="0"><p class="diagram-loading">Loading diagram source...</p></div>
             <details class="diagram-source"><summary>View Mermaid source</summary><pre data-source-preview></pre></details>
-            <p class="source-actions"><a data-source-link href="diagrams/16-homepage-conversation-reuse.mmd">Open editable source</a></p>
+            <p class="source-actions"><a data-source-link href="diagrams/16-home-chat-submission.mmd">Open editable source</a></p>
           </div>
           <aside class="workflow-notes">
             <h4>Contracts</h4>
             <ul>
-              <li><strong>Signed in:</strong> <code>create_new=false</code> reuses the active conversation; the home chat loads its saved messages through the normal chat history query.</li>
-              <li><strong>Guest:</strong> <code>sessionStorage</code> stores token, conversation ID, locale, and decoded JWT expiry; expired or locale-mismatched entries are discarded.</li>
-              <li><strong>Explicit close:</strong> clears the guest entry and sets the next authenticated request to <code>create_new=true</code> / mints a new anonymous session.</li>
-              <li><strong>Auth/locale change:</strong> owner change starts fresh rather than reusing an incompatible conversation.</li>
+              <li><strong>Signed in:</strong> each home submission calls <code>create_new=true</code> and carries the current per-user style-profile preference.</li>
+              <li><strong>Guest:</strong> each submission creates a new 10-minute anonymous session and stores the token with locale, conversation ID, initial prompt, and decoded expiry.</li>
+              <li><strong>Route:</strong> the new <code>/[locale]/chat/[conversationId]</code> page restores the handoff; the initial prompt is sent once after WebSocket readiness and then cleared from the handoff.</li>
+              <li><strong>Refresh:</strong> an active conversation route restores the ID-scoped handoff. Returning home does not create a conversation until another prompt is submitted.</li>
             </ul>
           </aside>
         </div>
@@ -327,7 +327,7 @@
         <li><strong>Single-turn greeting guard:</strong> when the conversation has exactly one user turn, the worker checks only whether the user message text is greeting-only in English/Arabic/Farsi; persisted assistant <code>searchContext.intent</code> is ignored because the router can misclassify short personal-memory statements such as “call me Mohammad” as greeting. Greeting-only text skips with <code>greeting_only</code>; a greeting plus a substantive request is not greeting-only, and multi-turn conversations are never blocked by an initial greeting.</li>
         <li><strong>Customer personalization and memory routing:</strong> personal-memory statements and questions about the customer’s own memories or previous Haya conversations route to <code>general</code>, never <code>greeting</code> or <code>off_topic</code>. The scope guard allows customer personalization and previous Haya shopping conversation questions; unrelated general knowledge remains off-topic. Haya answers memory/history questions only from supplied <code>memory_context</code> and says she does not remember when it is absent.</li>
         <li><strong>Skip bookkeeping:</strong> skipped jobs mark their pending user messages done, store <code>lastSkipReason</code> with the job state (visible in Admin → Profile Learning), create no attempt trace, and restore the temporary claim increment so the displayed Attempts count and retry budget reflect only actual Hermes calls. Skip reasons include <code>greeting_only</code>, <code>user_not_found</code>, <code>no_new_turns</code>, and <code>no_user_turns</code>.</li>
-        <li><strong>Homepage reuse:</strong> prevents refresh-created empty conversations from accumulating; home initialization reuses active/guest sessions unless the chat was explicitly closed.</li>
+        <li><strong>Home chat lifecycle:</strong> no conversation is created on mount; each submitted prompt starts a new conversation/session and opens the full-page route. Reloading a conversation route restores its session handoff, while returning home creates nothing until the next prompt.</li>
       </ul>
     </section>
 
@@ -366,7 +366,7 @@
         <li>API worker: <code>product-graph-api/scripts/run_profile_learning_worker.py</code>; orchestration/validation: <code>app/services/profile_learning_service.py</code>, <code>app/services/style_profile_service.py</code>, <code>app/services/profile_learning_monitor_service.py</code>; memory service: <code>app/services/customer_memory_service.py</code>, models <code>app/models/customer_memory.py</code>, migration <code>alembic/versions/b2c3d4e5f6a7_add_customer_memories.py</code>, endpoints <code>app/api/v1/customer_memories.py</code></li>
         <li>AI profile worker: <code>product-graph-ai-engine/app/profile_worker/</code>; Docker build: <code>Dockerfile.profile-worker</code>; memory vectors: <code>app/services/memory_vector.py</code>, routes <code>app/routers/memory.py</code>, prompts <code>app/services/prompts.py</code>, chat integration <code>app/routers/chat.py</code></li>
         <li>Admin page: <code>product-graph-web-ui/src/app/[locale]/(dashboard)/admin/profile-learning/page.tsx</code>; trace parser <code>src/lib/profileLearningTrace.ts</code>; attempts dialog <code>src/components/admin/ProfileLearningAttemptsDialog.tsx</code></li>
-        <li>Editable diagram sources: <code>demo/docs/diagrams/14-profile-learning-flow.mmd</code>, <code>15-profile-learning-validation.mmd</code>, and <code>16-homepage-conversation-reuse.mmd</code></li>
+        <li>Editable diagram sources: <code>demo/docs/diagrams/14-profile-learning-flow.mmd</code>, <code>15-profile-learning-validation.mmd</code>, and <code>16-home-chat-submission.mmd</code></li>
       </ul>
     </section>
 

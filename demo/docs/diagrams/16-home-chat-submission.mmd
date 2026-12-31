@@ -1,0 +1,25 @@
+flowchart TD
+    Home[Home renders compact chat starter] --> Submit{Visitor submits a prompt?}
+    Submit -->|No| Idle[No conversation or guest token is created]
+    Submit -->|Yes| Auth{Signed in?}
+    Auth -->|Yes| CreateUser[POST /chats create_new true + style preference]
+    Auth -->|No| CreateGuest[POST /chat/anonymous-session 10-minute token]
+    CreateUser --> Store[Store locale ID initial prompt and style setting]
+    CreateGuest --> StoreGuest[Store locale ID token expiry and initial prompt]
+    Store --> Route[Open /locale/chat/conversationId]
+    StoreGuest --> Route
+    Route --> Restore[Restore route-scoped session handoff]
+    Restore --> Ready{WebSocket ready?}
+    Ready -->|No| Wait[Keep the initial prompt pending]
+    Wait --> Ready
+    Ready -->|Yes| Send[Send initial prompt once and clear handoff prompt]
+    Send --> Chat[Continue in full-page conversation]
+    Chat --> Back[Back to home]
+    Back --> Idle
+
+    classDef platform fill:#dbeafe,stroke:#1d4ed8,color:#102a5e,stroke-width:2px;
+    classDef decision fill:#fef3c7,stroke:#a16207,color:#713f12,stroke-width:2px;
+    classDef done fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px;
+    class Home,CreateUser,CreateGuest,Store,StoreGuest,Route,Restore,Wait,Send platform;
+    class Submit,Auth,Ready decision;
+    class Idle,Chat,Back done;

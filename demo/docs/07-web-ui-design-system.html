@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Haya Web UI Design System</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+    <style>
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+        gap: 10px;
+        margin: 14px 0;
+      }
+      .swatch {
+        overflow: hidden;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        background: #fff;
+      }
+      .color { height: 45px; border-bottom: 1px solid #0001; }
+      .swatch p { padding: 8px 10px; margin: 0; font-size: 12px; }
+      .callout {
+        margin: 14px 0;
+        padding: 12px 15px;
+        border-left: 4px solid #854d34;
+        background: #fff6f2;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="nav">
+      <a href="../../index.html">Portal</a> ·
+      <a href="00-full-documentation.html">Full Documentation</a> · Web UI Design System
+    </p>
+    <h1>Haya Web UI Design System</h1>
+    <p>
+      Current visual tokens and component conventions for the Haya Next.js web UI, aligned with the
+      supplied Haya UI Visual Reference. The reference informs styling only: preserve Haya's existing
+      identity, layouts, routes, functionality, and architecture.
+    </p>
+    <div class="callout">
+      <strong>Reference boundary:</strong> the visual brief was derived from a third-party fashion
+      storefront stylesheet. Reuse styling ideas only. Do not copy its brand, assets, page layout,
+      component structure, or commercial fonts.
+    </div>
+
+    <h2>1. Semantic color tokens</h2>
+    <p>
+      Source of truth: <code>product-graph-web-ui/src/app/globals.css</code>. Light and dark themes
+      share semantic roles; values below are Haya's implemented tokens.
+    </p>
+    <div class="swatches">
+      <div class="swatch"><div class="color" style="background:#854d34"></div><p><strong>Primary</strong><br /><code>#854D34</code></p></div>
+      <div class="swatch"><div class="color" style="background:#b87253"></div><p><strong>Copper accent</strong><br /><code>#B87253</code></p></div>
+      <div class="swatch"><div class="color" style="background:#fff6f2"></div><p><strong>Primary container</strong><br /><code>#FFF6F2</code></p></div>
+      <div class="swatch"><div class="color" style="background:#fdceb9"></div><p><strong>Container high</strong><br /><code>#FDCEB9</code></p></div>
+      <div class="swatch"><div class="color" style="background:#522c1b"></div><p><strong>On container</strong><br /><code>#522C1B</code></p></div>
+      <div class="swatch"><div class="color" style="background:#2d2d2d"></div><p><strong>Charcoal</strong><br /><code>#2D2D2D</code></p></div>
+      <div class="swatch"><div class="color" style="background:#f5f5f5"></div><p><strong>Surface</strong><br /><code>#F5F5F5</code></p></div>
+      <div class="swatch"><div class="color" style="background:#525252"></div><p><strong>Muted text</strong><br /><code>#525252</code></p></div>
+      <div class="swatch"><div class="color" style="background:#e7ded6"></div><p><strong>Warm neutral</strong><br /><code>#E7DED6</code></p></div>
+      <div class="swatch"><div class="color" style="background:#c5bbb1"></div><p><strong>Border/input</strong><br /><code>#C5BBB1</code></p></div>
+      <div class="swatch"><div class="color" style="background:#cb202d"></div><p><strong>Destructive</strong><br /><code>#CB202D</code></p></div>
+      <div class="swatch"><div class="color" style="background:#468941"></div><p><strong>Success</strong><br /><code>#468941</code></p></div>
+    </div>
+    <p>
+      Dark surfaces use charcoal <code>#2D2D2D</code>, card surfaces <code>#525252</code>, warm
+      borders <code>#5F564E</code>, and light copper <code>#FDCEB9</code> as the primary control
+      color. Use the darker light-theme primary for white text; verify contrast before placing text
+      on the brighter <code>#B87253</code> accent.
+    </p>
+
+    <h2>2. Typography and localization</h2>
+    <table>
+      <tr><th>Role</th><th>English</th><th>Arabic/Farsi</th><th>Notes</th></tr>
+      <tr><td>Body, controls, labels</td><td>Nunito Sans</td><td>Noto Kufi Arabic</td><td>Locale-selected <code>--font-body</code></td></tr>
+      <tr><td>Display headings</td><td>Cormorant Garamond</td><td>Noto Kufi Arabic</td><td>Locale-selected <code>--font-display</code></td></tr>
+    </table>
+    <p>
+      Fonts load through <code>next/font/google</code> in <code>src/app/layout.tsx</code>. The
+      reference names Portrait for English display headings, but its license was not established;
+      Haya retains the existing open-source Cormorant Garamond. Arabic and Farsi use Noto Kufi
+      Arabic for both UI and display roles. Keep Arabic letter spacing at zero and allow larger
+      heading line heights so shaped glyphs do not clip.
+    </p>
+    <table>
+      <tr><th>Reference scale</th><th>Size</th><th>EN / AR weight</th><th>EN / AR line height</th></tr>
+      <tr><td>H1</td><td>36px</td><td>300 / 400</td><td>40px / 48px</td></tr>
+      <tr><td>H2</td><td>28px</td><td>300 / 400</td><td>32px / 40px</td></tr>
+      <tr><td>H3 / H4</td><td>24px / 22px</td><td>300 / 400</td><td>28px / 32px; 28px / 28px</td></tr>
+      <tr><td>Body / helper</td><td>13px / 12px</td><td>400 / 400</td><td>20px / 16px</td></tr>
+      <tr><td>Button / label</td><td>13px / 11px</td><td>700 / 600</td><td>20px / 16px</td></tr>
+    </table>
+    <p class="note">Reference typography values are visual targets, not a global override of Haya's existing component sizes or weights.</p>
+
+    <h2>3. Shape, spacing, and component language</h2>
+    <ul>
+      <li>Tailwind's current spacing scale stays in place, with a 4px base step.</li>
+      <li>Theme radii are 2, 4, 6, and 8px plus a full pill radius; the reference's 0/2/4/8px range is guidance, not a required global migration.</li>
+      <li>Shared buttons use copper primary, charcoal secondary, outline, ghost, and destructive variants. Large buttons are 48px; default and compact sizes remain for dense UI.</li>
+      <li>Focus remains visible with a 2px outline and offset. Do not remove focus indication to achieve a quieter visual treatment.</li>
+      <li>Cards use semantic surfaces and borders. Dialogs and docked controls may retain subtle elevation where it communicates layering.</li>
+      <li>Keep the current icon dependencies (Lucide and <code>react-icons</code>); do not add a new package or copy source-site assets.</li>
+    </ul>
+
+    <h2>4. Current UI applications</h2>
+    <table>
+      <tr><th>Surface</th><th>Current implementation</th></tr>
+      <tr><td>Theme</td><td>Semantic light/dark tokens in <code>globals.css</code>; custom <code>ThemeProvider</code> swaps the <code>dark</code> class and persists the selection.</td></tr>
+      <tr><td>Public chat</td><td>Compact home starter creates a conversation on submit and routes to <code>/[locale]/chat/[conversationId]</code>; the chat page separates header, internal scroller, and composer dock.</td></tr>
+      <tr><td>Product cards</td><td>Chat thumbnails render in fixed square frames using image fill/crop, independent of source-photo ratio.</td></tr>
+      <tr><td>Debug visibility</td><td>Production public chat does not receive LLM prompt/response debug payloads; admin chat can request them.</td></tr>
+    </table>
+
+    <h2>5. Implementation guardrails</h2>
+    <ol>
+      <li>Inspect the existing token/component first and prefer semantic tokens over scattered hex values.</li>
+      <li>Update light and dark semantic values together when changing a shared color.</li>
+      <li>Keep styling changes local to relevant components; preserve routes, business behavior, and responsive breakpoints.</li>
+      <li>Review light/dark, English LTR, Arabic/Farsi RTL, keyboard focus, touch targets, contrast, and text wrapping.</li>
+      <li>Run the web-ui checks before publishing changes.</li>
+    </ol>
+    <p>Source details: <a href="https://github.com/TEA-assist/product-graph-web-ui/blob/main/docs/design-system.md">web-ui design-system.md</a>.</p>
+    <footer><a href="00-full-documentation.html">Full documentation</a> · <a href="../../index.html">Demo portal</a></footer>
+  </body>
+</html>
