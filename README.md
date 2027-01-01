@@ -43,6 +43,14 @@ Screenshots live in [`demo/assets/screenshots/`](demo/assets/screenshots/) — c
 
 - [System Overview](docs/system-overview.md)
 
+## Developer note
+
+The API and AI Engine repositories support configurable local test parallelism
+for developer CLI runs. Each developer chooses worker settings in the relevant
+repository's local `.env`. This is local-only, and GitHub Actions continues to
+run its existing serial test commands. No developer-specific values are
+published here.
+
 ## Visual workflow preview
 
 The workflow page loads its editable Mermaid sources over HTTP. After `npm install`, run `npm run validate:mermaid`; for a local preview, run `python3 -m http.server 8000` from the repository root and open `http://localhost:8000/demo/docs/04-commerce-workflows.html`.
